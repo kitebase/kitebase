@@ -15,7 +15,7 @@ author: "Claudio Driussi"
 # What devtest adds to them is in its own plugins (devtypes, libapp/library).
 plugins:
   - path: ../../commons/plugins
-    include: [common, users, acl, settings, tags, tables, smtp, concurrency, jobs]
+    include: [common, users, acl, settings, tags, tables, smtp, concurrency, jobs, dms]
   - plugins
   - plugins/libapp
 
@@ -49,6 +49,7 @@ media:
     records: { type: fs, path: media/records, allocate: by_record }
     cache:   { type: fs, path: media/cache }
     mail:    { type: fs, path: media/mail }                          # attachments, dry runs
+    dms:     { type: fs, path: media/dms }                           # the documents (commons dms)
   # Where the variants are made, on the first request: it can be emptied.
   cache: cache
   # Sizes a view names (`variant: thumb`), never free in a URL.

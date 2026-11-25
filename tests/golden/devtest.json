@@ -695,6 +695,174 @@
    ],
    "$plugin": "concurrency"
   },
+  "Container": {
+   "name": "dms_containers",
+   "label": "Container",
+   "help": "Where a document lives, and who sees it: a container is open to whoever\nuses the documents, or restricted to the roles named for it.\n",
+   "doc": "A folder under the dms root, with its manifest (.container.yaml). The id\nis the folder's name, never changed; the label is free. `restricted`\ncomes from the manifest, so a rebuild never opens a reserved container.\n",
+   "tags": [
+    "reference"
+   ],
+   "display_field": "label",
+   "columns": [
+    {
+     "name": "id",
+     "type": "ShortID",
+     "label": "Code",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "label",
+     "type": "Description",
+     "length": 120,
+     "label": "Label",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "restricted",
+     "type": "Boolean",
+     "default": false,
+     "nullable": false,
+     "label": "Restricted",
+     "help": "Seen only by the roles the installation names for it.",
+     "editable": false,
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "Document": {
+   "name": "dms_documents",
+   "label": "Document",
+   "help": "A file, a note or a link, in one container. What it is stays in its\nenvelope on disk: title, type, tags, fields.\n",
+   "doc": "`uuid` is the identity, written in the envelope: links to a document\nname it, never the path. `path` is relative to the dms root, its first\nsegment the container: the content file for a file or a note, the\nenvelope without `.meta.yaml` for a link.\n",
+   "mixins": [
+    "TimeStamp"
+   ],
+   "display_field": "title",
+   "columns": [
+    {
+     "name": "id",
+     "type": "ID",
+     "$plugin": "dms"
+    },
+    {
+     "name": "uuid",
+     "type": "String",
+     "length": 36,
+     "nullable": false,
+     "unique": true,
+     "label": "UUID",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "kind",
+     "type": "String",
+     "length": 8,
+     "nullable": false,
+     "label": "Kind",
+     "editable": false,
+     "choices": [
+      {
+       "value": "file",
+       "label": "File"
+      },
+      {
+       "value": "note",
+       "label": "Note"
+      },
+      {
+       "value": "link",
+       "label": "Link"
+      }
+     ],
+     "$plugin": "dms"
+    },
+    {
+     "name": "title",
+     "type": "String",
+     "length": 200,
+     "nullable": false,
+     "label": "Title",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "type",
+     "type": "String",
+     "length": 60,
+     "index": true,
+     "label": "Type",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "container_id",
+     "label": "Container",
+     "nullable": false,
+     "editable": false,
+     "foreign_key": {
+      "target": "Container.id",
+      "relation": "container",
+      "backref": "documents"
+     },
+     "$plugin": "dms"
+    },
+    {
+     "name": "path",
+     "type": "String",
+     "length": 500,
+     "nullable": false,
+     "label": "Path",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "url",
+     "type": "String",
+     "length": 2000,
+     "label": "URL",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "original_name",
+     "type": "String",
+     "length": 255,
+     "label": "Original name",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "mime",
+     "type": "String",
+     "length": 100,
+     "label": "MIME type",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "size",
+     "type": "Integer",
+     "label": "Size",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "sha256",
+     "type": "String",
+     "length": 64,
+     "index": true,
+     "label": "SHA-256",
+     "editable": false,
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
   "MailLog": {
    "name": "mail_logs",
    "label": "Mail",
@@ -1783,6 +1951,24 @@
    "order": 20,
    "action": "stack_push",
    "panel": "userlog_list",
+   "$plugin": "menu"
+  },
+  "documents": {
+   "label": "Documents",
+   "icon": "file",
+   "parent": "masters",
+   "order": 60,
+   "action": "stack_push",
+   "panel": "dms_documents",
+   "$plugin": "menu"
+  },
+  "containers": {
+   "label": "Containers",
+   "icon": "folder",
+   "parent": "masters",
+   "order": 65,
+   "action": "stack_push",
+   "panel": "dms_containers",
    "$plugin": "menu"
   },
   "maillog": {
@@ -2876,6 +3062,118 @@
     "$plugin": "wizards"
    },
    "$plugin": "wizards"
+  },
+  "dms_documents": {
+   "title": "Documents",
+   "help": "Every document you can see, in every container, the latest first.",
+   "content": {
+    "type": "table",
+    "source": {
+     "model": "Document",
+     "order_by": [
+      "-updated_at"
+     ],
+     "$plugin": "dms"
+    },
+    "navigator": {
+     "mode": "readonly",
+     "commands": [
+      {
+       "id": "reindex",
+       "label": "Rebuild the index",
+       "help": "Reads the containers on disk again and aligns the list with them. What does not add up is reported, not repaired.",
+       "scope": "global",
+       "endpoint": "dms_reindex",
+       "$plugin": "dms"
+      }
+     ],
+     "$plugin": "dms"
+    },
+    "columns": [
+     {
+      "field": "title",
+      "title": "Title",
+      "$plugin": "dms"
+     },
+     {
+      "field": "kind",
+      "title": "Kind",
+      "width": 80,
+      "$plugin": "dms"
+     },
+     {
+      "field": "type",
+      "title": "Type",
+      "width": 110,
+      "$plugin": "dms"
+     },
+     {
+      "field": "container_id",
+      "title": "Container",
+      "width": 140,
+      "$plugin": "dms"
+     },
+     {
+      "field": "mime",
+      "title": "MIME type",
+      "width": 150,
+      "$plugin": "dms"
+     },
+     {
+      "field": "size",
+      "title": "Size",
+      "width": 90,
+      "$plugin": "dms"
+     },
+     {
+      "field": "updated_at",
+      "title": "Changed",
+      "width": 140,
+      "$plugin": "dms"
+     }
+    ],
+    "$plugin": "dms"
+   },
+   "$plugin": "dms"
+  },
+  "dms_containers": {
+   "title": "Containers",
+   "help": "Where the documents live. A restricted container is seen only by the roles named for it.",
+   "content": {
+    "type": "table",
+    "source": {
+     "model": "Container",
+     "order_by": [
+      "label"
+     ],
+     "$plugin": "dms"
+    },
+    "navigator": {
+     "mode": "readonly",
+     "$plugin": "dms"
+    },
+    "columns": [
+     {
+      "field": "id",
+      "title": "Code",
+      "width": 140,
+      "$plugin": "dms"
+     },
+     {
+      "field": "label",
+      "title": "Label",
+      "$plugin": "dms"
+     },
+     {
+      "field": "restricted",
+      "title": "Restricted",
+      "width": 100,
+      "$plugin": "dms"
+     }
+    ],
+    "$plugin": "dms"
+   },
+   "$plugin": "dms"
   },
   "smtp_compose": {
    "title": "Write an email",
@@ -4030,6 +4328,10 @@
   "playground.demos": {
    "label": "Playground demos",
    "$plugin": "panels"
+  },
+  "dms.reindex": {
+   "label": "Rebuild the document index from the disk",
+   "$plugin": "dms"
   },
   "smtp.send": {
    "label": "Send email",
@@ -5840,31 +6142,72 @@
   },
   "$plugin": "jobs"
  },
- "smtp": {
-  "timeout": 30,
-  "attachments": {
-   "accept": [
-    "pdf",
-    "jpg",
-    "jpeg",
-    "png",
-    "gif",
-    "txt",
-    "csv",
-    "xlsx",
-    "xls",
-    "docx",
-    "doc",
-    "odt",
-    "ods",
-    "zip"
-   ],
-   "max_size": "20MB",
-   "$plugin": "smtp"
-  },
-  "$plugin": "smtp"
- },
  "roles": {
+  "dms.user": {
+   "label": "Documents",
+   "grants": [
+    "Container.label",
+    {
+     "Container.read": {
+      "where": {
+       "restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.read": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.create": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.update": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.delete": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "dms.manager": {
+   "label": "Documents manager",
+   "implies": [
+    "dms.user"
+   ],
+   "grants": [
+    {
+     "Container": [
+      "create",
+      "update"
+     ],
+     "$plugin": "dms"
+    },
+    "dms.reindex"
+   ],
+   "$plugin": "dms"
+  },
+  "$plugin": "dms",
   "acquisitions.buyer": {
    "label": "Buyer",
    "grants": [
@@ -5879,7 +6222,6 @@
    ],
    "$plugin": "acquisitions"
   },
-  "$plugin": "acquisitions",
   "library.catalog": {
    "label": "Cataloguer",
    "grants": [
@@ -5955,6 +6297,30 @@
    ],
    "$plugin": "library"
   }
+ },
+ "smtp": {
+  "timeout": 30,
+  "attachments": {
+   "accept": [
+    "pdf",
+    "jpg",
+    "jpeg",
+    "png",
+    "gif",
+    "txt",
+    "csv",
+    "xlsx",
+    "xls",
+    "docx",
+    "doc",
+    "odt",
+    "ods",
+    "zip"
+   ],
+   "max_size": "20MB",
+   "$plugin": "smtp"
+  },
+  "$plugin": "smtp"
  },
  "settings": {
   "acquisitions": {
