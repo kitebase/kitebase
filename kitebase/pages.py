@@ -712,7 +712,8 @@ def restrict(app: Any, obj: Any, in_collection: bool = False) -> None:
     model = source.get('model') if isinstance(source, dict) else None
     if isinstance(model, str) and not in_collection:
         if obj.get('type') == 'form':
-            if not (access.can(f'{model}.create') or access.can(f'{model}.update')):
+            if not access.generic_writes(model) or not (
+                    access.can(f'{model}.create') or access.can(f'{model}.update')):
                 obj['policy'] = {**(obj.get('policy') or {}), 'editable': False}
         elif 'navigator' in obj or obj.get('type') in LIST_TYPES:
             _hide_gestures(obj, model)
@@ -789,12 +790,14 @@ LIST_TYPES = ('table', 'tree', 'kanban', 'cards')
 
 
 def _hide_gestures(view: Dict[str, Any], model: str) -> None:
-    """Add and Delete of a list, hidden without the permission they need."""
+    """Add and Delete of a list, hidden without the permission they need, or on
+    a table the generic ports may not write (access.generic_writes)."""
     navigator = view.get('navigator', True)
     if navigator is False:
         return
+    closed = not access.generic_writes(model)
     hidden = [gesture for gesture, action in (('add', 'create'), ('delete', 'delete'))
-              if not access.can(f'{model}.{action}')]
+              if closed or not access.can(f'{model}.{action}')]
     if not hidden:
         return
     config = dict(navigator) if isinstance(navigator, dict) else {}

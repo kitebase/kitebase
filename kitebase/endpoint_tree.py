@@ -925,6 +925,7 @@ def _prepare(app, page_id: str, root_node: Dict[str, Any], answers):
     `(aggregate, ctx, rows, refusal)`. Nothing is written."""
     aggregate = page_aggregate(app, page_id)
     access.check_table(aggregate.model, _root_action(root_node))
+    access.check_generic_write(aggregate.model, _root_action(root_node))
     _check_rows(app, aggregate, root_node)
     ctx, rows, refusal = _judge_root(app, aggregate, root_node, answers)
     return aggregate, ctx, rows, refusal
@@ -945,6 +946,8 @@ def _check_rows(app, node_def, node: Dict[str, Any]) -> None:
         owned = _owned(app, coll)
         for row in rows:
             op = str(row.get('op') or '').lower()
+            if op in _OPS:
+                access.check_generic_write(coll.model, op)
             if op in _OPS and not owned:
                 access.check_table(coll.model, op)
             _check_rows(app, coll, row)

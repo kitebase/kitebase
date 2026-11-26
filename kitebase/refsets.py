@@ -96,6 +96,10 @@ def from_select(db_table: Any, query_def: Dict[str, Any]) -> Tuple[Dict[str, Any
 #   resolve(session, target_class, ref, values) -> list of keys
 #   creates = True       optional: a value may become a new row of the target,
 #                        so the widget offers to add what it does not find
+#   expand(target_class, keys) -> SELECT of target keys
+#                        optional: what a filter on `keys` stands for, when a key
+#                        means more than itself (a node of a tree of tags, its
+#                        subtree). The set operators of the querybuilder ask it.
 #
 # Without a resolver the values must be keys of the target, and exist.
 
@@ -110,6 +114,11 @@ def register_resolver(resolver: Any) -> None:
 
 def _resolver_for(target_class: Any) -> Any:
     return next((r for r in _RESOLVERS.values() if r.applies_to(target_class)), None)
+
+
+def expansion(target_class: Any) -> Any:
+    """The `expand` of the resolver of `target_class`, or None: a key is itself."""
+    return getattr(_resolver_for(target_class), 'expand', None)
 
 
 def field(app: Any, ref: Any) -> Dict[str, Any]:

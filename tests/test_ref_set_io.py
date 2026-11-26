@@ -286,6 +286,32 @@ def test_an_empty_list_asks_nothing_but_of_any_of(app, shelf):
     assert titles(app, 'none_of', []) == ['Tagged', 'Bare']
 
 
+class Pairs(Names):
+    """A resolver whose keys stand for more than themselves: Peach also means Plum."""
+
+    @staticmethod
+    def expand(target_class, keys):
+        from sqlalchemy import select
+        names = select(target_class.name).where(target_class.id.in_(keys)).scalar_subquery()
+        return select(target_class.id).where(
+            (target_class.id.in_(keys)) | ((target_class.name == 'Plum') & (names == 'Peach')))
+
+
+def test_an_expand_widens_each_key_of_the_set_operators(app, shelf, request):
+    saved = kitebase.refsets._RESOLVERS.snapshot()
+    request.addfinalizer(lambda: kitebase.refsets._RESOLVERS.restore(saved))
+    kitebase.refsets._RESOLVERS.clear()
+    peach, plum, mango = shelf['peach'], shelf['plum'], shelf['mango']
+    other = insert(app, 'Book', title='Plum only')
+    insert(app, 'BookTagLink', book_id=other, tag_id=plum)
+    assert titles(app, 'any_of', [peach]) == ['Tagged']
+    kitebase.refsets.register_resolver(Pairs)
+    assert titles(app, 'any_of', [peach]) == ['Tagged', 'Plum only']
+    assert titles(app, 'all_of', [peach, plum]) == ['Tagged', 'Plum only']
+    assert titles(app, 'none_of', [peach]) == ['Bare']
+    assert titles(app, 'any_of', [mango]) == []
+
+
 def test_the_verbose_form_says_the_same(app, shelf):
     rows = ok(query(app, select=['title'], filters={'conditions': [
         {'column': 'tags', 'op': 'none_of', 'value': [shelf['plum']]}]}))
@@ -306,3 +332,19 @@ def test_filtering_asks_for_the_record_and_the_vocabulary_not_the_junction(app, 
     with access.holding(lambda p: p == 'Book.read'):
         with pytest.raises(access.AccessDenied, match='BookTag'):
             query(app, **filtered)
+
+
+def test_a_set_filter_asks_only_that_the_vocabulary_be_read_in_some_form(app, shelf, monkeypatch):
+    """It compares keys: a read held on some rows of the vocabulary is enough,
+    while reading the names still asks for those rows."""
+    from kitebase import access
+    filtered = {'select': ['title'], 'filters': {'conditions': [{'tags': ['any_of', [shelf['plum']]]}]}}
+    monkeypatch.setattr(access, 'row_conditions',
+                        lambda model, action: {'conditions': [{'name': 'Peach'}]}
+                        if model == 'BookTag' else None)
+    with access.holding(lambda p: p in {'Book.read', 'BookTag.read'}):
+        assert [r['title'] for r in ok(query(app, **filtered))] == ['Tagged']
+        with pytest.raises(access.AccessDenied, match='BookTag'):
+            query(app, select=['title'], joins=[{'BookTagLink': 'BookTagLink.book_id = Book.id'},
+                                                {'BookTag': 'BookTag.id = BookTagLink.tag_id'}],
+                  filters={'conditions': [{'tags': ['any_of', [shelf['plum']]]}]})

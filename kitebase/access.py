@@ -229,6 +229,31 @@ def check_table(model_name: str, action: str) -> None:
     check(f'{model_name}.{action}')
 
 
+def generic_writes(model_name: str) -> bool:
+    """Whether the generic ports may write the table `model_name`.
+
+    A table declares `generic_writes: false` when its rows are written only by
+    the code of its plugin: an index of something kept outside the database, a
+    log, a table the system fills. `db`, the tree of a form, a duplicate, an
+    upload into a column, the archiving and the import of a seed then refuse
+    it, whoever asks, the administrator too; reading is unchanged, and the
+    plugin writes through the ORM as before. It is not a permission: no role
+    can grant it.
+    """
+    app = kitebase.utils.get_app()
+    table = (getattr(app, 'tables', None) or {}).get(model_name)
+    return table is None or table.attributes.get('generic_writes', True) is not False
+
+
+def check_generic_write(model_name: str, action: str) -> None:
+    """Refuse a write of a generic port on a table that is not open to them."""
+    if not generic_writes(model_name):
+        from kitebase.i18n import _f
+        raise AccessDenied(f'{model_name}.{action}',
+                           _f('{table} is written only through its own operations',
+                              table=model_name))
+
+
 def can_call(endpoint: str) -> bool:
     """Whether the current user may call `endpoint`, as the dispatcher would decide."""
     from kitebase.endpoints import _ACCESS
@@ -318,7 +343,8 @@ def check_endpoint(endpoint: str, access: Optional[str]) -> None:
 
 
 def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] = (),
-                 extra: Iterable[Tuple[Any, str]] = ()) -> Dict[str, Set[str]]:
+                 extra: Iterable[Tuple[Any, str]] = (),
+                 skip: Iterable[Any] = ()) -> Dict[str, Set[str]]:
     """
     The models a finished statement reads, by name, each with the names of the
     columns it reads of them.
@@ -332,9 +358,10 @@ def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] 
     A column inside textual SQL is not in the statement as a column: `extra`
     gives those, as (model class, column name), from the expressions the
     builder checked. A table read with no column at all (a count) has an
-    empty set.
+    empty set. The clauses in `skip`, with all they contain, are left out:
+    the caller checks them its own way.
     """
-    from sqlalchemy.sql import visitors
+    from collections import deque
     from sqlalchemy.sql.schema import Column, Table
 
     by_table = {getattr(m, '__table__', None): name for name, m in models.items()}
@@ -347,7 +374,22 @@ def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] 
             element = getattr(element, 'element', None)
         return element
 
-    for element in visitors.iterate(statement):
+    skipped = {id(clause) for clause in skip}
+
+    def walk(root: Any) -> Iterator[Any]:
+        # sqlalchemy.sql.visitors.iterate, with a way not to descend
+        if id(root) in skipped:
+            return
+        yield root
+        stack = deque([root.get_children()])
+        while stack:
+            for child in stack.popleft():
+                if id(child) in skipped:
+                    continue
+                yield child
+                stack.append(child.get_children())
+
+    for element in walk(statement):
         if isinstance(element, Table):
             name = by_table.get(element)
             if name is not None:
@@ -363,6 +405,14 @@ def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] 
     for name in covered:
         found.pop(name, None)
     return found
+
+
+def check_set_target(model_name: str) -> None:
+    """The vocabulary of a set operator (`any_of`, `all_of`, `none_of`): read in
+    any form, conditional or by its label, since the filter compares its keys
+    and shows nothing of its rows."""
+    if not (can(f'{model_name}.read') or can(f'{model_name}.label')):
+        raise AccessDenied(f'{model_name}.read')
 
 
 def label_columns(model_name: str, app: Any = None) -> FrozenSet[str]:

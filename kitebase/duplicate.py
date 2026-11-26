@@ -99,6 +99,7 @@ def duplicate_tree(page_id: str, record_id: Any
     app = kitebase.utils.get_app()
     aggregate = page_aggregate(app, page_id)
     access.check_table(aggregate.model, 'create')
+    access.check_generic_write(aggregate.model, 'create')
     with app.get_session() as session:
         access.guard_session(session)
         root = _load_tree(app, session, aggregate, record_id)

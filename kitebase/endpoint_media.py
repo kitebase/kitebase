@@ -94,7 +94,9 @@ def media_upload(data: Dict[str, Any]) -> Dict[str, Any]:
     kind = attrs['media']
     with app.get_session() as session:
         raw = data.get('id')
-        access.check_table(model.__name__, 'update' if raw not in (None, '') else 'create')
+        action = 'update' if raw not in (None, '') else 'create'
+        access.check_table(model.__name__, action)
+        access.check_generic_write(model.__name__, action)
         record_id = _record_id(session, model, definition, raw, 'update')
     _guard_column(model, definition, field, write=True)
 
@@ -122,6 +124,8 @@ def _folder(data: Dict[str, Any], action: str) -> Tuple[Any, media.MediaRef]:
     if attrs['media'] != 'files':
         raise MediaError(f'{model.__name__}.{field} is not a files column')
     access.check_table(model.__name__, action)
+    if action != 'read':
+        access.check_generic_write(model.__name__, action)
     with app.get_session() as session:
         record_id = _record_id(session, model, definition, data.get('id'), action)
     if record_id is None:

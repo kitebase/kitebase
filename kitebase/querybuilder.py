@@ -35,6 +35,8 @@ if __name__.startswith('kitebase.'):
 
     def _query_behaviors() -> List[Any]:
         return _kitebase_utils.get_app().query_behaviors
+
+    from kitebase.refsets import expansion as _set_expansion
 else:
     class access:  # noqa: N801 - stands in for the module
         @staticmethod
@@ -47,6 +49,10 @@ else:
 
         @staticmethod
         def check_columns(*args: Any) -> None:
+            pass
+
+        @staticmethod
+        def check_set_target(*args: Any) -> None:
             pass
 
         @staticmethod
@@ -64,6 +70,9 @@ else:
 
     def _query_behaviors() -> List[Any]:
         return []
+
+    def _set_expansion(target_class: Any) -> Any:
+        return None
 
 
 # The escape character LIKE patterns are built with. Postgres already reads a
@@ -742,8 +751,18 @@ class DynamicQueryBuilder:
         # never permissions. The columns of a group answer for themselves, in
         # the rows of a collection too: its root's permission covers the
         # table, not what a group keeps apart.
+        #
+        # A set operator compares keys of a vocabulary and returns rows of the
+        # main table, which its own condition still filters: it shows nothing
+        # of the vocabulary. Its EXISTS asks only that the vocabulary be read
+        # in some form, a conditional read or its label (check_set_target).
+        sets = filter_builder.set_clauses
         read = access.columns_read(query, self.models, (),
-                                   select_builder.expression_columns)
+                                   select_builder.expression_columns,
+                                   skip=[clause for clause, _ in sets])
+        for vocabulary in sorted({name for _, name in sets}):
+            if vocabulary not in self.covered:
+                access.check_set_target(vocabulary)
         rule = None
         for model_name in sorted(read):
             if model_name not in self.covered:
@@ -1594,6 +1613,9 @@ class FilterBuilder:
         self.models = models
         self.select_builder = select_builder
         self.main_table = select_builder.main_table
+        # The EXISTS of each set operator, with the name of its vocabulary:
+        # checked apart, since they compare keys and read nothing (build_query)
+        self.set_clauses: List[Tuple[ClauseElement, str]] = []
 
         # Mapping of symbolic operators to textual operators
         self.operator_map = {
@@ -2081,6 +2103,11 @@ class FilterBuilder:
         collection, as any step towards many is (`_build_relation_filter`): the
         row is asked about, never multiplied. An empty list asks nothing of
         `all_of` and `none_of`, and nothing satisfies an empty `any_of`.
+
+        A key may stand for more than itself: when the resolver of the target
+        has an `expand` (kitebase.refsets), each key is the set it returns, so a
+        node of a tree of tags matches its subtree. `all_of` then asks for one
+        link in each set.
         """
         model = self.models.get(self.main_table)
         relationships = inspect(model).relationships if model is not None else {}
@@ -2094,12 +2121,21 @@ class FilterBuilder:
         key = target.primary_key[0]
         keys = list(value) if isinstance(value, (list, tuple)) else [value]
         collection = getattr(model, expr)
+        expand = _set_expansion(target.class_)
+
+        def within(some: List[Any]) -> ClauseElement:
+            return key.in_(expand(target.class_, some) if expand else some)
+
+        def exists(some: List[Any]) -> ClauseElement:
+            clause = collection.any(within(some))
+            self.set_clauses.append((clause, target.class_.__name__))
+            return clause
 
         if op == 'any_of':
-            return collection.any(key.in_(keys)) if keys else false()
+            return exists(keys) if keys else false()
         if op == 'all_of':
-            return and_(*[collection.any(key == k) for k in keys]) if keys else true()
-        return not_(collection.any(key.in_(keys))) if keys else true()
+            return and_(*[exists([k]) for k in keys]) if keys else true()
+        return not_(exists(keys)) if keys else true()
 
     def _build_relation_filter(self, expr: str, op: str, value: Any) -> Optional[ClauseElement]:
         """

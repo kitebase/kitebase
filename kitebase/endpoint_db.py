@@ -49,6 +49,8 @@ def db_operations(data: Dict[str, Any]) -> Dict[str, Any]:
     if method not in access.DB_METHODS:
         raise Invalid(_f("Unsupported method: '{method}'", method=method))
     access.check_table(model_class.__name__, access.DB_METHODS[method])
+    if method != 'get':
+        access.check_generic_write(model_class.__name__, access.DB_METHODS[method])
 
     if method == 'get':
         return handle_get(app, model_class, data, db_table)
