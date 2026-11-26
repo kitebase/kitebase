@@ -1153,6 +1153,19 @@ tables:
 | `search_fields` | `[display_field]` | Columns a text search matches — replaces the display field, see below |
 | `include_pk` | `true` | Whether the key takes part in a text search |
 | `state` | — | The column that says where a record stands, which a board shows as columns: a column name, or `{column, within, order, folded}` when its values are rows of another table (§ 10) |
+| `generic_writes` | `true` | `false`: the table is written only by the code of its plugin, see below |
+
+#### A table only its plugin writes
+
+`generic_writes: false` closes the table to every generic port that writes: `db`
+create, update and delete, a form's tree at the root and in a collection, a
+duplicate, a media upload, the archiving, a seed. The administrator is refused
+too: it is not a permission but a property of the data, as when the table is an
+index of something else (the documents of the `dms` plugin, rebuilt from the
+envelopes on disk) and a row written by hand would make it say what is not
+true. Reading is unchanged, and the plugin's own endpoints write through the
+ORM as before. The pages follow: a form on the table is not editable, and a
+list hides Add and Delete.
 
 #### What a text search looks at
 
@@ -1563,13 +1576,19 @@ the junction rows never leave the server.
   applies to any collection of the main table (`{tags: [all_of, [3, 7]]}`), as
   an EXISTS on the keys of the target's primary key.
 - **Access**: the links are part of the record's value. Reading or filtering
-  them asks for the record's read permission, writing them for its update; the
-  vocabulary keeps its own (filtering by tags reads `BookTag`).
+  them asks for the record's read permission, writing them for its update. A
+  filter compares keys only, so of the vocabulary it asks that it be readable in
+  some form: its label, or a read under a condition; no name leaves the server
+  through it.
 - A list may contain more than keys when a **resolver** is registered for the
   target (`kitebase.refsets.register_resolver`, with `applies_to(target_class)`
   and `resolve(session, target_class, ref, values)`); `creates = True` on it tells
-  the client that a missing entry can be added by name. The `tags` plugin of the
-  commons registers one that turns names into tags.
+  the client that a missing entry can be added by name. An optional
+  `expand(target_class, keys)` returns a SELECT of the keys a filter on `keys`
+  stands for, so the three operators can take more than the keys written. The
+  `tags` plugin of the commons registers one that turns names into tags, and
+  expands a tag into its subtree when the name is a path (`Customers/Riverside`
+  is under `Customers`).
 - The client shows the field as badges, in forms (`refset` widget) and in lists
   (a click on a badge filters the list), and offers the three operators in the
   rule editor.
