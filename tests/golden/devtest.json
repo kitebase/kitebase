@@ -3150,6 +3150,16 @@
    ],
    "$plugin": "dms"
   },
+  "dms_note": {
+   "title": "Note",
+   "help": "The text of a note. Write switches to the editor; the title, the type and the tags are on the card.",
+   "content": {
+    "type": "plugin",
+    "component": "dms.note",
+    "$plugin": "dms"
+   },
+   "$plugin": "dms"
+  },
   "dms_documents": {
    "title": "Document list",
    "help": "Every document you can see, in every container, the latest first. Click one to see its card.",
@@ -5985,12 +5995,6 @@
        "name": "type",
        "label": "Type",
        "type": "String"
-      },
-      {
-       "name": "body",
-       "label": "Text",
-       "type": "Markdown",
-       "widget": "markdown"
       }
      ],
      "$plugin": "dms"
