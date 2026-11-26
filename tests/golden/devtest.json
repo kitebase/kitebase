@@ -311,7 +311,7 @@
     {
      "name": "name",
      "type": "String",
-     "length": 60,
+     "length": 250,
      "nullable": false,
      "label": "Name",
      "$plugin": "tags"
@@ -319,7 +319,7 @@
     {
      "name": "name_key",
      "type": "String",
-     "length": 60,
+     "length": 250,
      "nullable": true,
      "unique": true,
      "editable": false,
@@ -704,6 +704,7 @@
     "reference"
    ],
    "display_field": "label",
+   "generic_writes": false,
    "columns": [
     {
      "name": "id",
@@ -742,6 +743,7 @@
     "TimeStamp"
    ],
    "display_field": "title",
+   "generic_writes": false,
    "columns": [
     {
      "name": "id",
@@ -861,6 +863,47 @@
      "$plugin": "dms"
     }
    ],
+   "$plugin": "dms"
+  },
+  "DocumentTag": {
+   "name": "dms_tags",
+   "label": "Document tag",
+   "mixins": [
+    "TagVocabulary"
+   ],
+   "generic_writes": false,
+   "columns": [
+    {
+     "name": "proposed",
+     "type": "Boolean",
+     "default": false,
+     "nullable": false,
+     "label": "Proposed",
+     "help": "Offered first while typing, even before any document carries it.",
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "DocumentTagLink": {
+   "name": "dms_document_tags",
+   "generic_writes": false,
+   "many_to_many": {
+    "target1": {
+     "table": "Document.id",
+     "column": "document_id",
+     "collection": "tags",
+     "field": true,
+     "$plugin": "dms"
+    },
+    "target2": {
+     "table": "DocumentTag.id",
+     "column": "tag_id",
+     "collection": "documents",
+     "$plugin": "dms"
+    },
+    "$plugin": "dms"
+   },
    "$plugin": "dms"
   },
   "MailLog": {
@@ -6183,6 +6226,22 @@
      "Document.delete": {
       "where": {
        "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTag.read": {
+      "where": {
+       "documents.container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTag.read": {
+      "where": {
+       "proposed": true
       }
      },
      "$plugin": "dms"

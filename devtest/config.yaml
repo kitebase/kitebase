@@ -105,6 +105,13 @@ dataview:
 #   poll_slow: 30     # seconds between two polls with nothing open
 #   poll_fast: 1.5    # seconds between two polls while a work is open
 
+# The documents (commons dms): tags offered first, and the views of the explorer
+dms:
+  proposed_tags: [to-pay, Customers, Year/2026]
+  views:
+    - { id: by_container, label: By container, group_by: [container_id, kind] }
+    - { id: notes, label: Notes, filter: { kind: note } }
+
 # Application locale (default 'en' = no translation)
 locale: en
 
