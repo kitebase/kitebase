@@ -501,15 +501,19 @@ def _check_client(app: Any, issues: List[Dict[str, Any]]) -> None:
     - the application has no host to send people to, and the key is simply
     unused, which is worth knowing but breaks nothing. So is a host login
     without a logout: leaving would not end the host's session. An icon or a
-    favicon that cannot travel is a warning too: the client keeps its own.
+    favicon that cannot travel is a warning too: the client keeps its own; so
+    is a theme key or value the client would not use.
     """
-    from kitebase.clientui import client_settings, look_problems
+    from kitebase.clientui import client_settings, look_problems, theme_problems
 
     app_root = getattr(app.plugins, 'app_root', None)
     if app_root is not None:
         for key, problem in look_problems(app.plugins.config, app_root):
             issues.append(make_issue('warning', 'client-image', f'config.client.{key}',
                                      f"client.{key}: {problem}; the client keeps its own"))
+    for key, problem in theme_problems(app.plugins.config):
+        issues.append(make_issue('warning', 'client-theme', f'config.client.theme.{key}',
+                                 f"client.theme.{key} {problem}; the default stays"))
 
     try:
         settings = client_settings(app.plugins.config)

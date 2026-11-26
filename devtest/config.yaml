@@ -89,6 +89,12 @@ client:
   favicon: assets/favicon.svg
   header:
     subtitle: Town library
+  # The theme, all keys optional: a font family the browser has, and colours
+  # (a name, #hex, rgb(), hsl(), oklch()). The accent's shades follow it.
+  # theme:
+  #   font: "Georgia, serif"
+  #   accent: "#0f766e"
+  #   danger: "#b91c1c"
 
 # DataView pagination defaults
 # page_size: rows loaded per page (overridable per-view via source.limit in YAML)

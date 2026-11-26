@@ -262,7 +262,7 @@ def get_app_info(plugins_config: Dict[str, Any], api_prefix: str,
         the client at startup: who logs people in follows config.yaml without
         rebuilding it. It also carries what the login page shows before anyone
         is signed in: the app's `title`, `client.signin` (subtitle, hint) and
-        the look (icon, favicon, header), written to be public, and nothing
+        the look (icon, favicon, header, theme), written to be public, and nothing
         else of the configuration.
     """
 

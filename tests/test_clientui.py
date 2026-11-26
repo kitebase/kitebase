@@ -12,7 +12,8 @@ import pytest
 
 import kitebase.server_utils as srv
 from kitebase.diagnostics import _check_client
-from kitebase.clientui import IMAGE_MAX_BYTES, client_look, client_settings, signin_texts
+from kitebase.clientui import (IMAGE_MAX_BYTES, client_look, client_settings, signin_texts,
+                               theme_settings)
 
 
 # -- The rule -----------------------------------------------------------------------
@@ -190,7 +191,8 @@ def test_an_image_that_cannot_travel_is_left_out_and_check_says_why(tmp_path):
     (tmp_path / 'big.png').write_bytes(b'x' * (IMAGE_MAX_BYTES + 1))
     (tmp_path / 'logo.gif').write_bytes(b'GIF')
     config = {'client': {'icon': 'big.png', 'favicon': 'missing.svg'}}
-    assert client_look(config, tmp_path) == {'header': {}, 'icon': None, 'favicon': None}
+    assert client_look(config, tmp_path) == {'header': {}, 'theme': {}, 'icon': None,
+                                            'favicon': None}
 
     def issues(config):
         found = []
@@ -212,4 +214,26 @@ def test_info_carries_the_look(tmp_path):
     assert client['favicon'].startswith('data:image/svg+xml;base64,')
     assert client['icon'] is None
     assert client['header'] == {'height': 48}
+
+
+def test_the_theme_keeps_the_known_keys_with_a_usable_value():
+    config = {'client': {'theme': {
+        'font': "Ubuntu, 'Segoe UI', sans-serif", 'accent': '#0f766e',
+        'danger': 'rgb(200, 30, 30)', 'success': 'oklch(0.6 0.15 150)',
+        'warning': 'red; background: url(x)', 'radius': '4px'}}}
+    assert theme_settings({'client': {'theme': {'accent': 'teal'}}}) == {'accent': 'teal'}
+    assert theme_settings(config) == {
+        'font': "Ubuntu, 'Segoe UI', sans-serif", 'accent': '#0f766e',
+        'danger': 'rgb(200, 30, 30)', 'success': 'oklch(0.6 0.15 150)'}
+    assert theme_settings({}) == {}
+    assert theme_settings({'client': {'theme': 'teal'}}) == {}
+
+
+def test_check_says_what_of_the_theme_the_client_will_not_see():
+    config = {'client': {'theme': {'accent': 'teal blue', 'radius': '4px', 'font': 'Inter'}}}
+    issues = []
+    _check_client(SimpleNamespace(plugins=SimpleNamespace(config=config)), issues)
+    assert [(i['code'], i['path']) for i in issues] == [
+        ('client-theme', 'config.client.theme.accent'),
+        ('client-theme', 'config.client.theme.radius')]
 

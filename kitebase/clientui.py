@@ -19,8 +19,12 @@ Kitebase has two natures, and an application says which one it has in the
       header:
         subtitle: ...     # a second line under the title
         height: 56        # px; absent = the compact header
+      theme:
+        font: "Ubuntu, sans-serif"   # a family the browser has; nothing is downloaded
+        accent: "#0f766e"            # the brand colour; its shades are mixed from it
+        danger: ...                  # success, warning: only to change the defaults
 
-The icon, the favicon and the header are public too: the login page shows them.
+The icon, the favicon, the header and the theme are public too: the login page shows them.
 The files are read relative to the application's directory and travel inline,
 as data URLs, so the client needs no route to fetch them, in dev or built.
 
@@ -37,6 +41,7 @@ Pure: no web framework is imported here, so `check`, `kitebase dev` and the
 servers read the same rule.
 """
 import base64
+import re
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
@@ -152,10 +157,10 @@ def header_settings(config: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def client_look(config: Dict[str, Any], app_root: Optional[Path]) -> Dict[str, Any]:
-    """What /info carries of the look: icon and favicon inline, the header.
+    """What /info carries of the look: icon and favicon inline, header, theme.
     Without an application directory there is nothing to read the files from."""
     section = config.get('client') or {}
-    look: Dict[str, Any] = {'header': header_settings(config)}
+    look: Dict[str, Any] = {'header': header_settings(config), 'theme': theme_settings(config)}
     for key in IMAGE_KEYS:
         url = read_image(app_root, section.get(key))[0] if app_root else None
         look[key] = url
@@ -171,3 +176,52 @@ def look_problems(config: Dict[str, Any], app_root: Path) -> List[Tuple[str, str
         if problem:
             problems.append((key, problem))
     return problems
+
+
+# The theme: a closed list of keys, each a token of the client.
+THEME_COLORS = ('accent', 'danger', 'success', 'warning')
+THEME_KEYS = ('font',) + THEME_COLORS
+
+_COLOR = re.compile(r'#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})'
+                    r'|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([0-9.,%/\s-]+\)'
+                    r'|[a-zA-Z]+')     # a named colour: teal, crimson
+_FONT = re.compile(r"[\w\s,'\"-]+")
+
+
+def _theme_value(key: str, value: Any) -> Optional[str]:
+    """The value if the client can set it as it is, else None."""
+    if not isinstance(value, str):
+        return None
+    pattern = _FONT if key == 'font' else _COLOR
+    return value if pattern.fullmatch(value.strip()) else None
+
+
+def theme_settings(config: Dict[str, Any]) -> Dict[str, str]:
+    """`client.theme`, the known keys with a usable value only."""
+    section = (config.get('client') or {}).get('theme') or {}
+    if not isinstance(section, dict):
+        return {}
+    theme = {}
+    for key in THEME_KEYS:
+        value = _theme_value(key, section.get(key))
+        if value is not None:
+            theme[key] = value.strip()
+    return theme
+
+
+def theme_problems(config: Dict[str, Any]) -> List[Tuple[str, str]]:
+    """(key, problem) for what of `client.theme` the client will not see."""
+    section = (config.get('client') or {}).get('theme')
+    if section is None:
+        return []
+    if not isinstance(section, dict):
+        return [('theme', 'is not a mapping')]
+    problems = []
+    for key, value in section.items():
+        if key not in THEME_KEYS:
+            problems.append((key, f"is not one of {', '.join(THEME_KEYS)}"))
+        elif _theme_value(key, value) is None:
+            what = 'a font family' if key == 'font' else 'a colour (a name, #hex, rgb(), hsl(), oklch())'
+            problems.append((key, f"'{value}' is not {what}"))
+    return problems
+
