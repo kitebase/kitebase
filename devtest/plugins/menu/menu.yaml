@@ -27,7 +27,7 @@ menu_items:
   users:    { label: Users,         icon: users,     parent: masters, order: 10, action: stack_push, panel: user_list }
   userlogs: { label: User logs,     icon: file-text, parent: masters, order: 20, action: stack_push, panel: userlog_list }
   # The documents (commons dms): the list, and where they live
-  documents:  { label: Documents,  icon: file,      parent: masters, order: 60, action: stack_push, panel: dms_documents }
+  documents:  { label: Documents,  icon: folder-open, parent: masters, order: 60, action: stack_push, panel: dms_explorer }
   containers: { label: Containers, icon: folder,    parent: masters, order: 65, action: stack_push, panel: dms_containers }
   maillog:  { label: Email log,     icon: mail,      parent: masters, order: 80, action: stack_push, panel: smtp_log }
   settings: { label: Settings,      icon: settings,  parent: masters, order: 90, action: stack_push, panel: settings_admin }

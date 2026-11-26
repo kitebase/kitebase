@@ -44,7 +44,7 @@ pages.*.content.layout[].pages[].layout[].view.navigator: [commands]
 pages.*.content.layout[].pages[].layout[].view.navigator.commands[]: [endpoint, help, id, label, scope]
 pages.*.content.layout[].pages[].layout[].view.source: [order_by]
 pages.*.content.navigator: [commands, mode]
-pages.*.content.navigator.commands[]: [endpoint, help, id, key, label, params, scope, when]
+pages.*.content.navigator.commands[]: [endpoint, help, icon, id, key, label, params, scope, toolbar, when]
 pages.*.content.navigator.commands[].params: '*'
 pages.*.content.navigator.commands[].when: [field, op, value]
 pages.*.content.navigator.commands[].when[]: [field, op, value]
@@ -65,13 +65,14 @@ pages.*.content.source.domain[]: '*'
 pages.*.content.source.joins[]: '*'
 pages.*.content.source.joins[].*: ['on', type]
 pages.*.content.source.params: '*'
-pages.*.panels[]: [collapsed, component, content, height, id, panels, pos, props, tabs, trigger, type, width]
+pages.*.panels[]: [collapsed, component, content, height, id, panels, pos, props, source, tabs, trigger, type, width]
 pages.*.panels[].content: [component, props, type]
 pages.*.panels[].content.props: '*'
 pages.*.panels[].panels[]: [component, height, id, pos, props, type, width]
 pages.*.panels[].panels[].props: '*'
 pages.*.panels[].props: '*'
 pages.*.panels[].props.*[]: '*'
+pages.*.panels[].source: [filters, model, order_by]
 pages.*.panels[].tabs[]: [id, label]
 pages.*.panels[].trigger: [event, from, pass]
 schemas.*: '*'
@@ -108,10 +109,11 @@ views.*.layout[].columns[].fields[]: [choices, filler, label, name, on_change, r
 views.*.layout[].columns[].fields[].choices[]: [label, value]
 views.*.layout[].columns[].fields[].on_change: [apply, endpoint, pass]
 views.*.layout[].columns[].fields[].widget_props: '*'
-views.*.layout[].fields[]: [choices, choices_endpoint, default, help, label, name, readonly, required, type, widget]
+views.*.layout[].fields[]: [choices, choices_endpoint, default, help, label, name, readonly, ref_set, required, type, widget]
 views.*.layout[].fields[].choices[]: [label, value]
-views.*.layout[].pages[]: [label, layout]
-views.*.layout[].pages[].layout[]: [border, children, columns, label, style, text, type]
+views.*.layout[].fields[].ref_set: [create, field, target]
+views.*.layout[].pages[]: [id, label, layout]
+views.*.layout[].pages[].layout[]: [border, children, columns, fields, id, label, style, text, type]
 views.*.layout[].pages[].layout[].children[]: [layout, type, weight]
 views.*.layout[].pages[].layout[].children[].layout[]: [columns, label, type]
 views.*.layout[].pages[].layout[].children[].layout[].columns[]: [fields]
@@ -119,6 +121,8 @@ views.*.layout[].pages[].layout[].children[].layout[].columns[].fields[]: [choic
 views.*.layout[].pages[].layout[].children[].layout[].columns[].fields[].choices[]: [label, value]
 views.*.layout[].pages[].layout[].columns[]: [fields]
 views.*.layout[].pages[].layout[].columns[].fields[]: [filler, label, name, type, widget, width]
+views.*.layout[].pages[].layout[].fields[]: [help, label, name, readonly, ref_set, required, rows, type, widget]
+views.*.layout[].pages[].layout[].fields[].ref_set: [create, field, target]
 views.*.navigator: [commands, form_id, hide, mode]
 views.*.navigator.commands[]: [endpoint, help, icon, id, key, label, params, rows, scope, toolbar, when]
 views.*.navigator.commands[].params: '*'
