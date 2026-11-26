@@ -14,6 +14,15 @@ Kitebase has two natures, and an application says which one it has in the
       signin:             # what the client's own login page shows, before
         subtitle: ...     # anyone is signed in: public by construction,
         hint: ...         # a demo's "try admin / admin"
+      icon: assets/logo.svg       # the mark in the header and on the login page
+      favicon: assets/fav.svg     # the browser tab's; absent = the icon
+      header:
+        subtitle: ...     # a second line under the title
+        height: 56        # px; absent = the compact header
+
+The icon, the favicon and the header are public too: the login page shows them.
+The files are read relative to the application's directory and travel inline,
+as data URLs, so the client needs no route to fetch them, in dev or built.
 
 The login is a second axis, not a consequence of the role: a host may have no
 users of its own (a public showcase), and then its admin logs people in itself.
@@ -27,7 +36,9 @@ the route its framework gives it.
 Pure: no web framework is imported here, so `check`, `kitebase dev` and the
 servers read the same rule.
 """
-from typing import Any, Dict, NamedTuple, Optional
+import base64
+from pathlib import Path
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 ROLES = ('app', 'admin')
 DEFAULT_ROLE = 'app'
@@ -86,3 +97,77 @@ def _page(section: Dict[str, Any], key: str) -> Optional[str]:
     if page is not None and not str(page).startswith('/'):
         raise ValueError(f"client.{key} '{page}' must be a path starting with '/'")
     return page
+
+
+# -- The look: icon, favicon, header ------------------------------------------
+
+# Above this an image is no longer an icon, and a data URL weighs on every /info.
+IMAGE_MAX_BYTES = 64 * 1024
+
+IMAGE_TYPES = {
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+}
+
+IMAGE_KEYS = ('icon', 'favicon')
+
+
+def read_image(app_root: Path, value: Any) -> Tuple[Optional[str], Optional[str]]:
+    """An image of `client:` as a data URL, or the reason it is not one.
+
+    Returns (data_url, problem): a missing key is (None, None), a file that
+    cannot be used is (None, why), said by `check` and skipped by /info.
+    """
+    if not value:
+        return None, None
+    path = Path(app_root) / str(value)
+    kind = IMAGE_TYPES.get(path.suffix.lower())
+    if kind is None:
+        return None, f"'{value}' is not one of {', '.join(IMAGE_TYPES)}"
+    if not path.is_file():
+        return None, f"no file '{path}'"
+    data = path.read_bytes()
+    if len(data) > IMAGE_MAX_BYTES:
+        return None, (f"'{value}' is {len(data) // 1024} KB, over the "
+                      f"{IMAGE_MAX_BYTES // 1024} KB an icon travels inline in")
+    return f"data:{kind};base64,{base64.b64encode(data).decode('ascii')}", None
+
+
+def header_settings(config: Dict[str, Any]) -> Dict[str, Any]:
+    """`client.header`, the values of the right type only: a subtitle, a height."""
+    section = (config.get('client') or {}).get('header') or {}
+    if not isinstance(section, dict):
+        return {}
+    header: Dict[str, Any] = {}
+    if isinstance(section.get('subtitle'), str):
+        header['subtitle'] = section['subtitle']
+    height = section.get('height')
+    if isinstance(height, int) and not isinstance(height, bool) and height > 0:
+        header['height'] = height
+    return header
+
+
+def client_look(config: Dict[str, Any], app_root: Optional[Path]) -> Dict[str, Any]:
+    """What /info carries of the look: icon and favicon inline, the header.
+    Without an application directory there is nothing to read the files from."""
+    section = config.get('client') or {}
+    look: Dict[str, Any] = {'header': header_settings(config)}
+    for key in IMAGE_KEYS:
+        url = read_image(app_root, section.get(key))[0] if app_root else None
+        look[key] = url
+    return look
+
+
+def look_problems(config: Dict[str, Any], app_root: Path) -> List[Tuple[str, str]]:
+    """(key, problem) for every image of `client:` that /info would leave out."""
+    section = config.get('client') or {}
+    problems = []
+    for key in IMAGE_KEYS:
+        problem = read_image(app_root, section.get(key))[1]
+        if problem:
+            problems.append((key, problem))
+    return problems

@@ -500,9 +500,16 @@ def _check_client(app: Any, issues: List[Dict[str, Any]]) -> None:
     mounted where nobody looks. A login page with `role: app` is only a warning
     - the application has no host to send people to, and the key is simply
     unused, which is worth knowing but breaks nothing. So is a host login
-    without a logout: leaving would not end the host's session.
+    without a logout: leaving would not end the host's session. An icon or a
+    favicon that cannot travel is a warning too: the client keeps its own.
     """
-    from kitebase.clientui import client_settings
+    from kitebase.clientui import client_settings, look_problems
+
+    app_root = getattr(app.plugins, 'app_root', None)
+    if app_root is not None:
+        for key, problem in look_problems(app.plugins.config, app_root):
+            issues.append(make_issue('warning', 'client-image', f'config.client.{key}',
+                                     f"client.{key}: {problem}; the client keeps its own"))
 
     try:
         settings = client_settings(app.plugins.config)

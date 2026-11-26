@@ -92,7 +92,7 @@ def register_fastapi(target, kitebase_app, plugins, secret_key: str, *,
 
     @target.get(f'{prefix}/info')
     def kitebase_info():
-        return reply(get_app_info(config, prefix))
+        return reply(get_app_info(config, prefix, getattr(plugins, 'app_root', None)))
 
     @target.post(f'{prefix}/auth/login')
     def kitebase_login(data: dict):

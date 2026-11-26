@@ -129,4 +129,5 @@ def test_info_tells_the_client_who_logs_in(make, plugins):  # noqa: F811
 
     assert client == {'role': 'admin', 'base': '/admin',
                       'login': '/login', 'logout': '/logout',
-                      'title': None, 'signin': {}}
+                      'title': None, 'signin': {},
+                      'icon': None, 'favicon': None, 'header': {}}

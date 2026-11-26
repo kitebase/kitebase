@@ -12,7 +12,7 @@ import pytest
 
 import kitebase.server_utils as srv
 from kitebase.diagnostics import _check_client
-from kitebase.clientui import client_settings, signin_texts
+from kitebase.clientui import IMAGE_MAX_BYTES, client_look, client_settings, signin_texts
 
 
 # -- The rule -----------------------------------------------------------------------
@@ -163,3 +163,53 @@ def test_info_carries_the_title_and_the_signin_texts():
     client = info['data']['client']
     assert client['title'] == 'Bench'
     assert client['signin'] == {'hint': 'Try it'}
+
+
+# -- The look: icon, favicon, header --------------------------------------------------
+
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>'
+
+
+def test_the_icon_travels_inline_and_the_favicon_only_when_given(tmp_path):
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'assets' / 'logo.svg').write_bytes(SVG)
+    look = client_look({'client': {'icon': 'assets/logo.svg'}}, tmp_path)
+    assert look['icon'].startswith('data:image/svg+xml;base64,')
+    assert look['favicon'] is None         # the client falls back to the icon
+    assert look['header'] == {}
+
+
+def test_the_header_keeps_the_values_of_the_right_type():
+    config = {'client': {'header': {'subtitle': 'Branch', 'height': 56, 'color': 'red'}}}
+    assert client_look(config, None)['header'] == {'subtitle': 'Branch', 'height': 56}
+    for height in (0, -3, '56', True):
+        assert client_look({'client': {'header': {'height': height}}}, None)['header'] == {}
+
+
+def test_an_image_that_cannot_travel_is_left_out_and_check_says_why(tmp_path):
+    (tmp_path / 'big.png').write_bytes(b'x' * (IMAGE_MAX_BYTES + 1))
+    (tmp_path / 'logo.gif').write_bytes(b'GIF')
+    config = {'client': {'icon': 'big.png', 'favicon': 'missing.svg'}}
+    assert client_look(config, tmp_path) == {'header': {}, 'icon': None, 'favicon': None}
+
+    def issues(config):
+        found = []
+        app = SimpleNamespace(plugins=SimpleNamespace(config=config, app_root=tmp_path))
+        _check_client(app, found)
+        return [(i['severity'], i['code'], i['path']) for i in found]
+
+    assert issues(config) == [('warning', 'client-image', 'config.client.icon'),
+                              ('warning', 'client-image', 'config.client.favicon')]
+    assert issues({'client': {'icon': 'logo.gif'}}) == [
+        ('warning', 'client-image', 'config.client.icon')]
+
+
+def test_info_carries_the_look(tmp_path):
+    (tmp_path / 'fav.svg').write_bytes(SVG)
+    info = srv.get_app_info({'name': 'bench', 'client': {
+        'favicon': 'fav.svg', 'header': {'height': 48}}}, '/kitebase', tmp_path)
+    client = info['data']['client']
+    assert client['favicon'].startswith('data:image/svg+xml;base64,')
+    assert client['icon'] is None
+    assert client['header'] == {'height': 48}
+

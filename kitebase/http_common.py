@@ -12,9 +12,10 @@ The adapter turns it into its framework's response and does nothing else.
 
 import json
 import traceback as _traceback
+from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
-from kitebase.clientui import client_settings, signin_texts
+from kitebase.clientui import client_look, client_settings, signin_texts
 from kitebase import diagnostics
 from kitebase.endpoints import FileResult
 from kitebase.media import MediaReply, UploadedFile, serve
@@ -244,20 +245,25 @@ def file_headers(file: FileResult) -> Dict[str, str]:
 # App Info Handler
 # ============================================
 
-def get_app_info(plugins_config: Dict[str, Any], api_prefix: str) -> Dict[str, Any]:
+def get_app_info(plugins_config: Dict[str, Any], api_prefix: str,
+                 app_root: Optional[Path] = None) -> Dict[str, Any]:
     """
     Framework-agnostic app info handler.
 
     Args:
         plugins_config: Plugins configuration dict
         api_prefix: API prefix (e.g., '/kitebase' or '/api/v1')
+        app_root: the application's directory, where `client.icon` and
+            `client.favicon` are read from; read at each call, so a new
+            file shows without a restart
 
     Returns:
         Dict with app information. `client` is the `client:` section, read by
         the client at startup: who logs people in follows config.yaml without
         rebuilding it. It also carries what the login page shows before anyone
-        is signed in: the app's `title` and `client.signin` (subtitle, hint),
-        written to be public, and nothing else of the configuration.
+        is signed in: the app's `title`, `client.signin` (subtitle, hint) and
+        the look (icon, favicon, header), written to be public, and nothing
+        else of the configuration.
     """
 
     return {
@@ -268,7 +274,8 @@ def get_app_info(plugins_config: Dict[str, Any], api_prefix: str) -> Dict[str, A
             'description': plugins_config.get('description', ''),
             'client': {**client_settings(plugins_config)._asdict(),
                        'title': plugins_config.get('title'),
-                       'signin': signin_texts(plugins_config)},
+                       'signin': signin_texts(plugins_config),
+                       **client_look(plugins_config, app_root)},
             'kitebase_api_prefix': api_prefix,
             'available_endpoints': {
                 'home': '/',

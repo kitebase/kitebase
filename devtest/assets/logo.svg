@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Devtest</title>
+  <!-- An open book on a rounded tile: two pages, a line of text on each. -->
+  <rect width="48" height="48" rx="10" fill="#2563eb"/>
+  <path d="M24 15 C 19 11.5, 13 11.5, 8.5 13.5 V 35 C 13 33, 19 33, 24 36.5 Z" fill="#ffffff"/>
+  <path d="M24 15 C 29 11.5, 35 11.5, 39.5 13.5 V 35 C 35 33, 29 33, 24 36.5 Z" fill="#dbeafe"/>
+  <path d="M12 19 C 15 18, 18 18.3, 21 19.5 M12 24 C 15 23, 18 23.3, 21 24.5 M12 29 C 15 28, 18 28.3, 21 29.5"
+        stroke="#93c5fd" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M27 19.5 C 30 18.3, 33 18, 36 19 M27 24.5 C 30 23.3, 33 23, 36 24 M27 29.5 C 30 28.3, 33 28, 36 29"
+        stroke="#60a5fa" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M24 15 V 36.5" stroke="#1d4ed8" stroke-width="1.2"/>
+</svg>

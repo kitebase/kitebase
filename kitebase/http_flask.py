@@ -117,7 +117,7 @@ def register_flask(target, kitebase_app, plugins, secret_key: str, *,
 
     @target.route(f'{prefix}/info', methods=['GET'])
     def kitebase_info():
-        return reply(get_app_info(config, prefix))
+        return reply(get_app_info(config, prefix, getattr(plugins, 'app_root', None)))
 
     @target.route(f'{prefix}/auth/login', methods=['POST'])
     def kitebase_login():
