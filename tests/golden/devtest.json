@@ -727,8 +727,44 @@
      "default": false,
      "nullable": false,
      "label": "Restricted",
-     "help": "Seen only by the roles the installation names for it.",
+     "help": "Seen only by its readers, or by the roles the installation names for it.",
      "editable": false,
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "ContainerReader": {
+   "name": "dms_container_readers",
+   "label": "Container reader",
+   "generic_writes": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "ID",
+     "$plugin": "dms"
+    },
+    {
+     "name": "container_id",
+     "label": "Container",
+     "nullable": false,
+     "foreign_key": {
+      "target": "Container.id",
+      "owned": true,
+      "relation": "container",
+      "backref": "readers"
+     },
+     "$plugin": "dms"
+    },
+    {
+     "name": "user_id",
+     "label": "User",
+     "nullable": false,
+     "foreign_key": {
+      "target": "User.id",
+      "ondelete": "CASCADE",
+      "relation": "user"
+     },
      "$plugin": "dms"
     }
    ],
@@ -3215,6 +3251,16 @@
        "scope": "global",
        "endpoint": "dms_container_new",
        "$plugin": "dms"
+      },
+      {
+       "id": "readers",
+       "label": "Who sees it",
+       "help": "The users who see this container. With none it is open to whoever uses the documents.",
+       "icon": "users",
+       "toolbar": true,
+       "scope": "row",
+       "endpoint": "dms_container_readers",
+       "$plugin": "dms"
       }
      ],
      "$plugin": "dms"
@@ -4398,6 +4444,10 @@
   },
   "dms.reindex": {
    "label": "Rebuild the document index from the disk",
+   "$plugin": "dms"
+  },
+  "dms.share": {
+   "label": "Decide who sees a container",
    "$plugin": "dms"
   },
   "smtp.send": {
@@ -6073,6 +6123,29 @@
    ],
    "$plugin": "dms"
   },
+  "dms_readers_form": {
+   "type": "form",
+   "presentation": "dialog",
+   "source": {
+    "$plugin": "dms"
+   },
+   "layout": [
+    {
+     "type": "section",
+     "id": "readers",
+     "fields": [
+      {
+       "name": "readers",
+       "label": "Readers",
+       "help": "Only the users ticked see the container and its documents. With none ticked it is open.",
+       "widget": "checklist"
+      }
+     ],
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
   "dms_classify_form": {
    "type": "form",
    "presentation": "dialog",
@@ -6674,6 +6747,54 @@
       }
      },
      "$plugin": "dms"
+    },
+    {
+     "Container.read": {
+      "where": {
+       "readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.read": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.create": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.update": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.delete": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTag.read": {
+      "where": {
+       "documents.container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
     }
    ],
    "$plugin": "dms"
@@ -6691,7 +6812,8 @@
      ],
      "$plugin": "dms"
     },
-    "dms.reindex"
+    "dms.reindex",
+    "dms.share"
    ],
    "$plugin": "dms"
   },
