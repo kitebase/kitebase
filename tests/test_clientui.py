@@ -192,7 +192,7 @@ def test_an_image_that_cannot_travel_is_left_out_and_check_says_why(tmp_path):
     (tmp_path / 'logo.gif').write_bytes(b'GIF')
     config = {'client': {'icon': 'big.png', 'favicon': 'missing.svg'}}
     assert client_look(config, tmp_path) == {'header': {}, 'theme': {}, 'icon': None,
-                                            'favicon': None}
+                                            'icon_dark': None, 'favicon': None}
 
     def issues(config):
         found = []
@@ -236,4 +236,16 @@ def test_check_says_what_of_the_theme_the_client_will_not_see():
     assert [(i['code'], i['path']) for i in issues] == [
         ('client-theme', 'config.client.theme.accent'),
         ('client-theme', 'config.client.theme.radius')]
+
+
+def test_the_dark_palette_has_its_own_colours_and_only_colours():
+    config = {'client': {'theme': {'accent': '#0f766e', 'dark': {
+        'accent': '#2dd4bf', 'font': 'Georgia', 'danger': 'not a colour!'}}}}
+    assert theme_settings(config) == {'accent': '#0f766e', 'dark': {'accent': '#2dd4bf'}}
+    assert theme_settings({'client': {'theme': {'dark': {'font': 'x'}}}}) == {}
+
+    issues = []
+    _check_client(SimpleNamespace(plugins=SimpleNamespace(config=config)), issues)
+    assert [i['path'] for i in issues] == ['config.client.theme.dark.font',
+                                           'config.client.theme.dark.danger']
 

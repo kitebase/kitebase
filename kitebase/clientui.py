@@ -15,6 +15,7 @@ Kitebase has two natures, and an application says which one it has in the
         subtitle: ...     # anyone is signed in: public by construction,
         hint: ...         # a demo's "try admin / admin"
       icon: assets/logo.svg       # the mark in the header and on the login page
+      icon_dark: assets/logo-dark.svg  # on the dark palette; absent = the icon
       favicon: assets/fav.svg     # the browser tab's; absent = the icon
       header:
         subtitle: ...     # a second line under the title
@@ -23,6 +24,8 @@ Kitebase has two natures, and an application says which one it has in the
         font: "Ubuntu, sans-serif"   # a family the browser has; nothing is downloaded
         accent: "#0f766e"            # the brand colour; its shades are mixed from it
         danger: ...                  # success, warning: only to change the defaults
+        dark:                        # the dark palette's colours; absent = the
+          accent: "#2dd4bf"          # light ones, lightened
 
 The icon, the favicon, the header and the theme are public too: the login page shows them.
 The files are read relative to the application's directory and travel inline,
@@ -118,7 +121,7 @@ IMAGE_TYPES = {
     '.webp': 'image/webp',
 }
 
-IMAGE_KEYS = ('icon', 'favicon')
+IMAGE_KEYS = ('icon', 'icon_dark', 'favicon')
 
 
 def read_image(app_root: Path, value: Any) -> Tuple[Optional[str], Optional[str]]:
@@ -196,17 +199,39 @@ def _theme_value(key: str, value: Any) -> Optional[str]:
     return value if pattern.fullmatch(value.strip()) else None
 
 
-def theme_settings(config: Dict[str, Any]) -> Dict[str, str]:
-    """`client.theme`, the known keys with a usable value only."""
+def _colors(section: Dict[str, Any], keys: Tuple[str, ...]) -> Dict[str, str]:
+    """The keys of a theme section with a value the client can set."""
+    found = {}
+    for key in keys:
+        value = _theme_value(key, section.get(key))
+        if value is not None:
+            found[key] = value.strip()
+    return found
+
+
+def theme_settings(config: Dict[str, Any]) -> Dict[str, Any]:
+    """`client.theme`, the known keys with a usable value only; `dark` holds
+    the colours of the dark palette."""
     section = (config.get('client') or {}).get('theme') or {}
     if not isinstance(section, dict):
         return {}
-    theme = {}
-    for key in THEME_KEYS:
-        value = _theme_value(key, section.get(key))
-        if value is not None:
-            theme[key] = value.strip()
+    theme: Dict[str, Any] = _colors(section, THEME_KEYS)
+    dark = section.get('dark')
+    if isinstance(dark, dict) and _colors(dark, THEME_COLORS):
+        theme['dark'] = _colors(dark, THEME_COLORS)
     return theme
+
+
+def _section_problems(section: Dict[str, Any], keys: Tuple[str, ...],
+                      prefix: str) -> List[Tuple[str, str]]:
+    problems = []
+    for key, value in section.items():
+        if key not in keys:
+            problems.append((prefix + key, f"is not one of {', '.join(keys)}"))
+        elif _theme_value(key, value) is None:
+            what = 'a font family' if key == 'font' else 'a colour (a name, #hex, rgb(), hsl(), oklch())'
+            problems.append((prefix + key, f"'{value}' is not {what}"))
+    return problems
 
 
 def theme_problems(config: Dict[str, Any]) -> List[Tuple[str, str]]:
@@ -216,12 +241,13 @@ def theme_problems(config: Dict[str, Any]) -> List[Tuple[str, str]]:
         return []
     if not isinstance(section, dict):
         return [('theme', 'is not a mapping')]
-    problems = []
-    for key, value in section.items():
-        if key not in THEME_KEYS:
-            problems.append((key, f"is not one of {', '.join(THEME_KEYS)}"))
-        elif _theme_value(key, value) is None:
-            what = 'a font family' if key == 'font' else 'a colour (a name, #hex, rgb(), hsl(), oklch())'
-            problems.append((key, f"'{value}' is not {what}"))
+    dark = section.get('dark')
+    problems = _section_problems({k: v for k, v in section.items() if k != 'dark'},
+                                 THEME_KEYS, '')
+    if dark is not None:
+        if isinstance(dark, dict):
+            problems += _section_problems(dark, THEME_COLORS, 'dark.')
+        else:
+            problems.append(('dark', 'is not a mapping'))
     return problems
 
