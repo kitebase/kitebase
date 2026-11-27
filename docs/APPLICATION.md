@@ -197,7 +197,7 @@ routes. The reusable logic (JWT auth, request context, the dispatch) lives in
 - **one dispatcher**, `POST /{prefix}/endpoint/{op}`, for everything else
   (`db`, `query`, `get_page`, `get_menu`, the plugins' own endpoints);
 - `GET /{prefix}/info`: the application, and the `client:` section that tells
-  the client who logs people in;
+  the client who logs people in and how it looks;
 - with `host_session=`, also `POST /{prefix}/auth/token`, for an application
   that already logs people in with its own pages and wants one login only.
 
@@ -311,6 +311,39 @@ uv run kitebase build-client    # the compiled client, into clientui/
 Both look for the `kitebase-ui` checkout beside the library (`client/` or
 `kitebase-ui/`), or where `KITEBASE_UI` says. The browser talks only to Vite,
 which forwards `/kitebase/*` to the backend: one origin, as in service.
+
+### The look
+
+The client is the same for every application; what makes it this one is a few
+keys of `client:`, all optional:
+
+```yaml
+title: Town library               # header, login page, browser tab
+client:
+  icon: assets/logo.svg           # the mark in the header and on the login page
+  icon_dark: assets/logo-dark.svg # on the dark palette; absent = the icon
+  favicon: assets/favicon.svg     # the browser tab's; absent = the icon
+  header:
+    subtitle: City branch         # a second line under the title
+    height: 56                    # px; absent = the compact header
+  theme:
+    font: "Ubuntu, sans-serif"    # a family the browser has: nothing is downloaded
+    accent: "#0f766e"             # the brand colour; its shades are mixed from it
+    danger: "#b91c1c"             # success, warning: only to change the defaults
+    dark:
+      accent: "#2dd4bf"           # the dark palette's; absent = the light, lightened
+```
+
+Whatever is not declared keeps the client's default, and the defaults are the
+light and the dark palette the user switches between from the status bar (the
+choice stays in the browser). The images are read relative to the application's
+directory and travel inline in `/info`, so they are public like the title and
+the login page shows them; an SVG drawn in an `<img>` runs no script. Colours
+are a name, `#hex`, `rgb()`, `hsl()` or `oklch()`. `kitebase check` warns about
+an image that is missing, too large (64 KB) or of another type, and about a
+theme key or value the client would not use: it is left out, and the default
+stays. The list is closed on purpose: an application that wants another layout
+writes a blueprint, not more keys.
 
 ---
 
