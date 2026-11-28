@@ -779,6 +779,10 @@
     "TimeStamp"
    ],
    "display_field": "title",
+   "search_fields": [
+    "title",
+    "search_text"
+   ],
    "generic_writes": false,
    "columns": [
     {
@@ -896,6 +900,147 @@
      "index": true,
      "label": "SHA-256",
      "editable": false,
+     "$plugin": "dms"
+    },
+    {
+     "name": "search_text",
+     "type": "Text",
+     "label": "Search text",
+     "editable": false,
+     "hidden": true,
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "DocumentType": {
+   "name": "dms_document_types",
+   "label": "Document type",
+   "help": "What a document is, an invoice or a project, and the fields that\ndescribe it. A document has one type, and may change it: the fields\nwith the same code keep their values.\n",
+   "display_field": "label",
+   "columns": [
+    {
+     "name": "id",
+     "type": "ID",
+     "$plugin": "dms"
+    },
+    {
+     "name": "code",
+     "type": "String",
+     "length": 40,
+     "nullable": false,
+     "unique": true,
+     "label": "Code",
+     "help": "Written in the envelopes: it never changes once the type exists. Made from the label when left empty.",
+     "$plugin": "dms"
+    },
+    {
+     "name": "label",
+     "type": "Description",
+     "length": 120,
+     "nullable": false,
+     "label": "Label",
+     "$plugin": "dms"
+    },
+    {
+     "name": "help",
+     "type": "Text",
+     "label": "Help",
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "DocumentTypeField": {
+   "name": "dms_document_type_fields",
+   "label": "Field of a document type",
+   "display_field": "label",
+   "columns": [
+    {
+     "name": "id",
+     "type": "ID",
+     "$plugin": "dms"
+    },
+    {
+     "name": "type_id",
+     "label": "Type",
+     "nullable": false,
+     "foreign_key": {
+      "target": "DocumentType.id",
+      "owned": true,
+      "relation": "document_type",
+      "backref": "fields"
+     },
+     "$plugin": "dms"
+    },
+    {
+     "name": "code",
+     "type": "String",
+     "length": 40,
+     "nullable": false,
+     "label": "Code",
+     "help": "The key of the value in the envelopes: it never changes once the field exists. The same code in two types carries the value across a change of type.",
+     "$plugin": "dms"
+    },
+    {
+     "name": "label",
+     "type": "Description",
+     "length": 120,
+     "nullable": false,
+     "label": "Label",
+     "$plugin": "dms"
+    },
+    {
+     "name": "kind",
+     "type": "String",
+     "length": 10,
+     "nullable": false,
+     "default": "String",
+     "label": "Field kind",
+     "choices": [
+      {
+       "value": "String",
+       "label": "Text"
+      },
+      {
+       "value": "Text",
+       "label": "Long text"
+      },
+      {
+       "value": "Integer",
+       "label": "Whole number"
+      },
+      {
+       "value": "Decimal",
+       "label": "Number"
+      },
+      {
+       "value": "Date",
+       "label": "Date"
+      },
+      {
+       "value": "Boolean",
+       "label": "Yes or no"
+      },
+      {
+       "value": "Choice",
+       "label": "Choice"
+      }
+     ],
+     "$plugin": "dms"
+    },
+    {
+     "name": "choices",
+     "type": "Text",
+     "label": "Choices",
+     "help": "For a Choice, one per line.",
+     "$plugin": "dms"
+    },
+    {
+     "name": "sequence",
+     "type": "Integer",
+     "default": 10,
+     "label": "Order",
      "$plugin": "dms"
     }
    ],
@@ -2050,6 +2195,15 @@
    "panel": "dms_containers",
    "$plugin": "menu"
   },
+  "doctypes": {
+   "label": "Document types",
+   "icon": "shapes",
+   "parent": "masters",
+   "order": 66,
+   "action": "stack_push",
+   "panel": "documenttype_list",
+   "$plugin": "menu"
+  },
   "maillog": {
    "label": "Email log",
    "icon": "mail",
@@ -3196,6 +3350,37 @@
    },
    "$plugin": "dms"
   },
+  "dms_search_results": {
+   "title": "Search results",
+   "content": {
+    "$ref": "views.dms_document_list",
+    "source": {
+     "model": "Document",
+     "order_by": [
+      "-updated_at"
+     ],
+     "filters": "$trigger.filter",
+     "$plugin": "dms"
+    },
+    "$plugin": "dms"
+   },
+   "panels": [
+    {
+     "id": "card",
+     "pos": "right",
+     "width": 380,
+     "trigger": {
+      "event": "row_click",
+      "pass": [
+       "id"
+      ]
+     },
+     "$ref": "views.dms_card",
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
   "dms_documents": {
    "title": "Document list",
    "help": "Every document you can see, in every container, the latest first. Click one to see its card.",
@@ -3225,6 +3410,99 @@
      "$plugin": "dms"
     }
    ],
+   "$plugin": "dms"
+  },
+  "documenttype_list": {
+   "title": "Document types",
+   "help": "What a document can be, and the fields that describe it. A code never changes; the rest may, and the documents keep their values.",
+   "content": {
+    "type": "table",
+    "source": {
+     "model": "DocumentType",
+     "order_by": [
+      "label"
+     ],
+     "$plugin": "dms"
+    },
+    "columns": [
+     {
+      "field": "label",
+      "title": "Label",
+      "$plugin": "dms"
+     },
+     {
+      "field": "code",
+      "title": "Code",
+      "width": 160,
+      "$plugin": "dms"
+     }
+    ],
+    "$plugin": "dms"
+   },
+   "$plugin": "dms"
+  },
+  "documenttype_form": {
+   "title": "Document type",
+   "help": "A type and its fields. A field taken away hides its values in the documents; made again with the same code, they come back.",
+   "content": {
+    "type": "form",
+    "source": {
+     "model": "DocumentType",
+     "id": "$props.id",
+     "$plugin": "dms"
+    },
+    "layout": [
+     {
+      "id": "type",
+      "type": "section",
+      "fields": [
+       {
+        "name": "label"
+       },
+       {
+        "name": "code"
+       },
+       {
+        "name": "help"
+       }
+      ],
+      "$plugin": "dms"
+     },
+     {
+      "type": "collection",
+      "id": "fields",
+      "model": "DocumentTypeField",
+      "fk": "type_id",
+      "sequence": "sequence",
+      "view": {
+       "type": "table",
+       "columns": [
+        {
+         "field": "label",
+         "title": "Label",
+         "width": 220
+        },
+        {
+         "field": "code",
+         "title": "Code",
+         "width": 160
+        },
+        {
+         "field": "kind",
+         "title": "Field kind",
+         "width": 140
+        },
+        {
+         "field": "choices",
+         "title": "Choices"
+        }
+       ]
+      },
+      "$plugin": "dms"
+     }
+    ],
+    "$plugin": "dms"
+   },
    "$plugin": "dms"
   },
   "dms_containers": {
@@ -5814,6 +6092,16 @@
       "$plugin": "dms"
      },
      {
+      "id": "search",
+      "label": "Search by fields",
+      "help": "Finds the documents of a type by the values of their fields, all the ones filled in. A text field contains the words; the others are equal.",
+      "icon": "file-search",
+      "toolbar": true,
+      "scope": "global",
+      "endpoint": "dms_search",
+      "$plugin": "dms"
+     },
+     {
       "id": "move",
       "label": "Move to",
       "help": "Moves the ticked documents, or the one under the cursor, to another container. The people who see them change with it, and you are asked first.",
@@ -5933,7 +6221,8 @@
           {
            "name": "type",
            "label": "Type",
-           "type": "String"
+           "widget": "combobox",
+           "choices_endpoint": "dms_type_choices"
           },
           {
            "name": "tags",
@@ -5945,6 +6234,11 @@
             "field": "id",
             "create": true
            }
+          },
+          {
+           "name": "fields",
+           "label": "Fields",
+           "widget": "dms.fields"
           }
          ]
         },
@@ -6044,7 +6338,8 @@
       {
        "name": "type",
        "label": "Type",
-       "type": "String",
+       "widget": "combobox",
+       "choices_endpoint": "dms_type_choices",
        "help": "Left empty, the files wait in To classify."
       },
       {
@@ -6089,7 +6384,8 @@
       {
        "name": "type",
        "label": "Type",
-       "type": "String"
+       "widget": "combobox",
+       "choices_endpoint": "dms_type_choices"
       }
      ],
      "$plugin": "dms"
@@ -6130,7 +6426,8 @@
       {
        "name": "type",
        "label": "Type",
-       "type": "String"
+       "widget": "combobox",
+       "choices_endpoint": "dms_type_choices"
       }
      ],
      "$plugin": "dms"
@@ -6191,6 +6488,35 @@
    ],
    "$plugin": "dms"
   },
+  "dms_search_form": {
+   "type": "form",
+   "presentation": "dialog",
+   "source": {
+    "$plugin": "dms"
+   },
+   "layout": [
+    {
+     "type": "section",
+     "id": "search",
+     "fields": [
+      {
+       "name": "type",
+       "label": "Type",
+       "widget": "combobox",
+       "choices_endpoint": "dms_type_choices",
+       "required": true
+      },
+      {
+       "name": "fields",
+       "label": "Fields",
+       "widget": "dms.fields"
+      }
+     ],
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
   "dms_move_form": {
    "type": "form",
    "presentation": "dialog",
@@ -6228,7 +6554,8 @@
       {
        "name": "type",
        "label": "Type",
-       "type": "String",
+       "widget": "combobox",
+       "choices_endpoint": "dms_type_choices",
        "help": "Left empty, each document keeps its own."
       },
       {
@@ -6863,7 +7190,9 @@
       }
      },
      "$plugin": "dms"
-    }
+    },
+    "DocumentType.read",
+    "DocumentTypeField.read"
    ],
    "$plugin": "dms"
   },
@@ -6877,6 +7206,22 @@
      "Container": [
       "create",
       "update"
+     ],
+     "$plugin": "dms"
+    },
+    {
+     "DocumentType": [
+      "create",
+      "update",
+      "delete"
+     ],
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTypeField": [
+      "create",
+      "update",
+      "delete"
      ],
      "$plugin": "dms"
     },

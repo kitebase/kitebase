@@ -29,6 +29,7 @@ menu_items:
   # The documents (commons dms): the list, and where they live
   documents:  { label: Documents,  icon: folder-open, parent: masters, order: 60, action: stack_push, panel: dms_explorer }
   containers: { label: Containers, icon: folder,    parent: masters, order: 65, action: stack_push, panel: dms_containers }
+  doctypes:   { label: Document types, icon: shapes, parent: masters, order: 66, action: stack_push, panel: documenttype_list }
   maillog:  { label: Email log,     icon: mail,      parent: masters, order: 80, action: stack_push, panel: smtp_log }
   settings: { label: Settings,      icon: settings,  parent: masters, order: 90, action: stack_push, panel: settings_admin }
   # Every table through its generated list and form, for maintenance (commons `tables`)

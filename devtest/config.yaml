@@ -124,6 +124,14 @@ dms:
   views:
     - { id: by_container, label: By container, group_by: [container_id, kind] }
     - { id: notes, label: Notes, filter: { kind: note } }
+  # The catalog starts with these (Document types changes it from then on)
+  types:
+    invoice:
+      label: Invoice
+      fields:
+        - { code: numero, label: Number }
+        - { code: data, label: Date, kind: Date }
+        - { code: importo, label: Amount, kind: Decimal }
 
 # Application locale (default 'en' = no translation)
 locale: en
