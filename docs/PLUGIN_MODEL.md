@@ -946,6 +946,29 @@ Virtual columns:
 
 Virtual columns may also be declared on mixin types, following the same rules.
 
+A virtual column that reads another table, a count of the rows of another
+plugin, is checked like any read: the user must read that table too, or the
+query that selects the column is refused, a report's session included. When
+the expression filters those rows by the user's permissions itself, it says
+so with `access.answers_for`:
+
+```python
+from kitebase import access
+
+@documents.expression
+def documents(cls):
+    query = select(func.count(Link.id)).where(...)        # the rows the user sees
+    return access.answers_for(query.correlate(cls).scalar_subquery())
+```
+
+The guard then does not ask for the tables inside it; the columns it takes
+from the row around it, the correlation, are still checked, so a mark never
+opens a column of the table queried. It is a choice of the code, as
+`access.system()` is, and whoever writes the expression answers for it. Built
+with each query, the expression reads the current user when it is built
+(`access.can`, `access.row_clause`): a count of documents is the documents the
+user sees (see `dms/links.py`, `count`).
+
 ### 3.6 Secret Columns and Write Transforms
 
 A column declared `secret: true` **never travels to a client**, and one

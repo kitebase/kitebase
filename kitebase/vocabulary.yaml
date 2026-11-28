@@ -111,8 +111,9 @@ views.*.layout[].columns[].fields[]: [choices, filler, label, name, on_change, r
 views.*.layout[].columns[].fields[].choices[]: [label, value]
 views.*.layout[].columns[].fields[].on_change: [apply, endpoint, pass]
 views.*.layout[].columns[].fields[].widget_props: '*'
-views.*.layout[].fields[]: [choices, choices_endpoint, default, help, label, name, readonly, ref_set, required, type, widget]
+views.*.layout[].fields[]: [choices, choices_endpoint, default, foreign_key, help, label, name, readonly, ref_set, required, type, widget]
 views.*.layout[].fields[].choices[]: [label, value]
+views.*.layout[].fields[].foreign_key: [field, target]
 views.*.layout[].fields[].ref_set: [create, field, target]
 views.*.layout[].pages[]: [id, label, layout]
 views.*.layout[].pages[].layout[]: [border, children, columns, fields, id, label, style, text, type]

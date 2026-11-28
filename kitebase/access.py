@@ -342,6 +342,26 @@ def check_endpoint(endpoint: str, access: Optional[str]) -> None:
         raise AccessDenied(access if isinstance(access, str) else endpoint)
 
 
+# The annotation answers_for puts on an expression (see there).
+_ANSWERS = 'kitebase_answers_for_reads'
+
+
+def answers_for(expression: Any) -> Any:
+    """
+    Mark an expression that applies the user's permissions to what it reads
+    itself, typically the subquery of a virtual column counting rows of
+    another plugin's table "as the user sees them". The guard does not check
+    the tables read inside it (`columns_read`); the columns it takes from the
+    statement around it, a correlation to the row, are checked as usual, so a
+    mark never opens a column of the table queried.
+
+    It is a choice of the code, as `system()` is: whoever writes the
+    expression answers for it, as for an endpoint. Built per query, the
+    expression reads the current user (`can`, `row_clause`) when it is built.
+    """
+    return expression._annotate({_ANSWERS: True})
+
+
 def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] = (),
                  extra: Iterable[Tuple[Any, str]] = (),
                  skip: Iterable[Any] = ()) -> Dict[str, Set[str]]:
@@ -375,8 +395,9 @@ def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] 
         return element
 
     skipped = {id(clause) for clause in skip}
+    answered: List[Any] = []
 
-    def walk(root: Any) -> Iterator[Any]:
+    def walk(root: Any, marks: bool = True) -> Iterator[Any]:
         # sqlalchemy.sql.visitors.iterate, with a way not to descend
         if id(root) in skipped:
             return
@@ -385,6 +406,9 @@ def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] 
         while stack:
             for child in stack.popleft():
                 if id(child) in skipped:
+                    continue
+                if marks and getattr(child, '_annotations', {}).get(_ANSWERS):
+                    answered.append(child)
                     continue
                 yield child
                 stack.append(child.get_children())
@@ -398,6 +422,15 @@ def columns_read(statement: Any, models: Dict[str, Any], covered: Iterable[str] 
             name = by_table.get(base_table(element.table))
             if name is not None:
                 found.setdefault(name, set()).add(element.name)
+    # Inside an expression that answers for its reads, only the columns of
+    # the tables the statement reads outside it: its correlation to the row.
+    outside = set(found)
+    for clause in answered:
+        for element in walk(clause, marks=False):
+            if isinstance(element, Column):
+                name = by_table.get(base_table(element.table))
+                if name in outside:
+                    found[name].add(element.name)
     for model, column in extra:
         name = by_class.get(model)
         if name is not None:

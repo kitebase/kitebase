@@ -123,6 +123,37 @@ def test_a_name_that_is_no_model_is_a_label(app):
     assert refs.check_readable('Nowhere', 1) is False
 
 
+# ── check_writable ───────────────────────────────────────────────────────────
+
+def test_a_writable_record_passes(app):
+    policy({'Book.read': None, 'Book.update': None})
+    assert refs.check_writable('Book', '1') is True
+
+
+def test_reading_is_not_writing(app):
+    policy({'Book.read': None})
+    with pytest.raises(access.AccessDenied):
+        refs.check_writable('Book', 1)
+
+
+def test_a_record_outside_the_update_condition_is_refused(app):
+    policy({'Book.read': None, 'Book.update': [{'shelf': 'a'}]})
+    assert refs.check_writable('Book', 1) is True
+    with pytest.raises(access.AccessDenied):
+        refs.check_writable('Book', 2)
+
+
+def test_a_record_not_read_is_not_found_before_refused(app):
+    policy({'Book.read': [{'shelf': 'a'}], 'Book.update': None})
+    with pytest.raises(NotFound):
+        refs.check_writable('Book', 2)
+
+
+def test_no_model_is_not_writable(app):
+    policy({})
+    assert refs.check_writable('Nowhere', 1) is False
+
+
 # ── any_readable ─────────────────────────────────────────────────────────────
 
 def test_one_readable_record_is_enough(app):

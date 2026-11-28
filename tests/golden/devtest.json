@@ -1087,6 +1087,78 @@
    },
    "$plugin": "dms"
   },
+  "DocumentLink": {
+   "name": "dms_document_links",
+   "label": "Document link",
+   "mixins": [
+    "TimeStamp"
+   ],
+   "generic_writes": false,
+   "columns": [
+    {
+     "name": "id",
+     "type": "ID",
+     "$plugin": "dms"
+    },
+    {
+     "name": "document_uuid",
+     "type": "String",
+     "length": 36,
+     "nullable": false,
+     "index": true,
+     "label": "Document",
+     "$plugin": "dms"
+    },
+    {
+     "name": "model",
+     "type": "String",
+     "length": 64,
+     "nullable": false,
+     "label": "Table",
+     "$plugin": "dms"
+    },
+    {
+     "name": "record_id",
+     "type": "String",
+     "length": 64,
+     "nullable": false,
+     "label": "Record",
+     "$plugin": "dms"
+    },
+    {
+     "name": "role",
+     "type": "String",
+     "length": 40,
+     "label": "Role",
+     "help": "What the document is for the record: contract, invoice, quote. Free text; a table may suggest some.",
+     "$plugin": "dms"
+    },
+    {
+     "name": "author_id",
+     "label": "Linked by",
+     "editable": false,
+     "foreign_key": {
+      "target": "User.id",
+      "ondelete": "SET NULL",
+      "relation": "author",
+      "backref": "documents_linked"
+     },
+     "$plugin": "dms"
+    }
+   ],
+   "indexes": [
+    {
+     "name": "idx_dms_document_links_record",
+     "columns": [
+      "model",
+      "record_id"
+     ],
+     "description": "The fascicolo of a record, and the count a linked table shows",
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
   "MailLog": {
    "name": "mail_logs",
    "label": "Mail",

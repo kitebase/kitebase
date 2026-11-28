@@ -43,6 +43,22 @@ def check_readable(model: str, record_id: Any) -> bool:
     return True
 
 
+def check_writable(model: str, record_id: Any) -> bool:
+    """Raise unless the user may change the record: what a plugin asks before
+    it attaches something of its own to it (a document, a note). NotFound as
+    for reading, then AccessDenied without the table's `update` or outside its
+    condition. False for a name that is no model."""
+    if not check_readable(model, record_id):
+        return False
+    app = kitebase.utils.get_app()
+    Model = app.models[model]
+    access.check_table(model, 'update')
+    with app.get_session() as session:
+        _, value = _find(session, Model, record_id)
+        access.check_row(session, Model, value, 'update')
+    return True
+
+
 def any_readable(refs: Iterable[Tuple[str, Any]]) -> bool:
     """Whether the user reads at least one of the records: what makes a row
     linked to several records visible to whoever sees one of them."""
