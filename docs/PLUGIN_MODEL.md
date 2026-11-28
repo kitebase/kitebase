@@ -1196,6 +1196,28 @@ compare in SQL; naming one in `search_fields` is left to whoever knows their
 hybrid carries an SQL expression. A table that declares nothing searchable
 **refuses** a search instead of quietly returning every row.
 
+**A search source** adds what the table's columns do not hold: the words
+inside the files of a document archive, kept in a full-text index of the
+plugin's own. Given what the user typed, the source answers with the primary
+keys it finds, and they become one more branch of the OR:
+
+```python
+from kitebase.search_sources import register_search_source
+
+def find_in_text(text):
+    return index.match(text)       # primary keys, ranked and bounded
+
+register_search_source('Document', find_in_text)
+```
+
+The source only proposes keys: the query that uses them keeps its filters,
+behaviors and record rules, so an index that knows nothing of permissions shows
+nothing the user may not see. One source per table; a table with a source and no
+searchable column accepts a search. The keys travel as parameters of an IN, so a
+source returns the rows worth showing, not every row a common word appears in.
+The `dms` plugin of the commons is the example: an SQLite FTS5 index beside the
+application, whatever its database engine.
+
 ### 4.4 Column Properties
 
 | Property | Type | Description |

@@ -393,3 +393,53 @@ def test_the_count_asks_the_same_question_as_the_page():
                                   'limit': 10, 'offset': 20}.items()
                 if k not in ('limit', 'offset')}
     assert stripped == {'table': 'Partner', 'search': 'rossi'}
+
+
+# ── A search source ────────────────────────────────────────────────────────
+# An index of the table's own (the words inside a document's file) proposes
+# primary keys; the query that uses them is the usual one.
+
+@pytest.fixture
+def sources():
+    from kitebase.search_sources import _SOURCES
+    saved = _SOURCES.snapshot()
+    yield
+    _SOURCES.restore(saved)
+
+
+def test_a_source_adds_its_keys_as_one_more_branch(sources):
+    from kitebase.search_sources import register_search_source
+    register_search_source('Partner', lambda text: [3, 7] if text == 'invoice' else None)
+    clause = where('Partner', search='invoice')
+    assert "lower(partner.name) LIKE lower('%invoice%')" in clause
+    assert 'partner.id IN (3, 7)' in clause
+    assert ' OR ' in clause
+
+
+def test_a_source_with_nothing_found_adds_no_branch(sources):
+    from kitebase.search_sources import register_search_source
+    register_search_source('Partner', lambda text: [])
+    assert ' IN ' not in where('Partner', search='rossi')
+
+
+def test_a_source_narrows_with_the_filters_like_the_rest(sources):
+    """Its keys are an OR inside the search, the search an AND with the rest:
+    a source cannot bring back a row the filters left out."""
+    from kitebase.search_sources import register_search_source
+    register_search_source('Partner', lambda text: [3])
+    clause = where('Partner', search='x', filters={'conditions': [{'city': ['eq', 'Rome']}]})
+    assert clause.index('partner.city') < clause.index(' AND ') < clause.index('partner.id IN (3)')
+
+
+def test_a_source_alone_makes_a_table_searchable(sources):
+    from kitebase.search_sources import register_search_source
+    register_search_source('Note', lambda text: [5])
+    assert where('Note', search='anything') == 'note.id IN (5)'
+
+
+def test_one_source_per_table(sources):
+    from kitebase.registry import Collision
+    from kitebase.search_sources import _SOURCES, register_search_source
+    register_search_source('Partner', lambda text: None)
+    with pytest.raises(Collision):
+        _SOURCES.add('Partner', lambda text: None, owner='another.plugin')

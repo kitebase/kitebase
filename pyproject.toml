@@ -74,7 +74,8 @@ fastapi = ["fastapi", "uvicorn", "python-multipart"]
 media = ["Pillow>=10"]
 # psycopg (v3): an engine on PostgreSQL, `postgresql+psycopg://...`
 postgres = ["psycopg[binary]>=3.2"]
-dev = ["pytest", "flask>=3.0", "fastapi", "uvicorn", "httpx", "python-multipart", "Pillow>=10"]
+# pypdf: devtest runs the dms plugin, which reads the text of the PDFs with it
+dev = ["pytest", "flask>=3.0", "fastapi", "uvicorn", "httpx", "python-multipart", "Pillow>=10", "pypdf"]
 
 [project.urls]
 Homepage = "https://github.com/kitebase/kitebase"

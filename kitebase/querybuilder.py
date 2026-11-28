@@ -37,6 +37,7 @@ if __name__.startswith('kitebase.'):
         return _kitebase_utils.get_app().query_behaviors
 
     from kitebase.refsets import expansion as _set_expansion
+    from kitebase.search_sources import search_source as _search_source
 else:
     class access:  # noqa: N801 - stands in for the module
         @staticmethod
@@ -72,6 +73,9 @@ else:
         return []
 
     def _set_expansion(target_class: Any) -> Any:
+        return None
+
+    def _search_source(table: str) -> Any:
         return None
 
 
@@ -1726,6 +1730,9 @@ class FilterBuilder:
         Wildcards the user typed are escaped, so searching for '50%' looks for
         that and not for everything.
 
+        A table may also have a search source, an index of its own that
+        answers with primary keys: those rows are one more branch.
+
         Args:
             model_class: the main model of the query
             text: what the user typed, already stripped
@@ -1738,8 +1745,9 @@ class FilterBuilder:
         """
         info = search_info(table_definition(model_class))
         table_name = getattr(model_class, '__name__', self.main_table)
+        source = _search_source(table_name)
 
-        if not info['search_fields'] and not info['search_key']:
+        if not info['search_fields'] and not info['search_key'] and source is None:
             raise ValueError(
                 f"Table '{table_name}' has no searchable columns: declare "
                 f"search_fields, or searchable: true on a column"
@@ -1756,12 +1764,38 @@ class FilterBuilder:
         if key_match is not None:
             branches.append(key_match)
 
+        found = self._source_match(model_class, source, text)
+        if found is not None:
+            branches.append(found)
+
         # Searchable only by key, and the text is not one: no row can match, and
         # saying so is not the same as dropping the search and returning all.
         if not branches:
             return false()
 
         return or_(*branches)
+
+    def _source_match(self, model_class: Type[DeclarativeMeta], source: Any,
+                      text: str) -> Optional[ClauseElement]:
+        """
+        The rows the search source of the table finds, as one branch of the OR.
+
+        An index of its own, such as the words inside the files of an archive
+        (kitebase/search_sources.py). It proposes primary keys and nothing
+        more: the rest of the query, record rules included, still decides.
+        """
+        if source is None:
+            return None
+        keys = list(source(text) or ())
+        if not keys:
+            return None
+        primary = inspect(model_class).primary_key
+        if len(primary) != 1:
+            raise ValueError(
+                f"Table '{model_class.__name__}' has a search source but a "
+                f"composite primary key: a source answers with single keys"
+            )
+        return primary[0].in_(keys)
 
     def build_code(self, model_class: Type[DeclarativeMeta], text: str) -> ClauseElement:
         """

@@ -10,6 +10,7 @@ wheels/
 devtest/data
 devtest/secrets/
 devtest/media/
+devtest/dms-index/
 # the compiled client, built by `pnpm build` in the client repository
 devtest/clientui/
 devtest/model*.py
