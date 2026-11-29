@@ -3431,11 +3431,28 @@
    },
    "$plugin": "dms"
   },
+  "dms_document": {
+   "title": "Document",
+   "content": {
+    "$ref": "views.dms_card",
+    "$plugin": "dms"
+   },
+   "$plugin": "dms"
+  },
   "dms_record": {
    "title": "Documents",
    "content": {
     "type": "plugin",
     "component": "dms.record",
+    "$plugin": "dms"
+   },
+   "$plugin": "dms"
+  },
+  "dms_text": {
+   "title": "Text",
+   "content": {
+    "type": "plugin",
+    "component": "dms.text",
     "$plugin": "dms"
    },
    "$plugin": "dms"
