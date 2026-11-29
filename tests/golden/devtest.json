@@ -6708,7 +6708,7 @@
    ],
    "$plugin": "dms"
   },
-  "dms_record_pick_form": {
+  "dms_record_role_form": {
    "type": "form",
    "presentation": "dialog",
    "source": {
@@ -6717,47 +6717,8 @@
    "layout": [
     {
      "type": "section",
-     "id": "document",
+     "id": "link",
      "fields": [
-      {
-       "name": "document_id",
-       "label": "Document",
-       "required": true,
-       "widget": "fk",
-       "foreign_key": {
-        "target": "Document",
-        "field": "id"
-       }
-      },
-      {
-       "name": "role",
-       "label": "Role",
-       "type": "String",
-       "help": "What the document is for the record."
-      }
-     ],
-     "$plugin": "dms"
-    }
-   ],
-   "$plugin": "dms"
-  },
-  "dms_link_to_form": {
-   "type": "form",
-   "presentation": "dialog",
-   "source": {
-    "$plugin": "dms"
-   },
-   "layout": [
-    {
-     "type": "section",
-     "id": "record",
-     "fields": [
-      {
-       "name": "id",
-       "label": "Record",
-       "required": true,
-       "widget": "fk"
-      },
       {
        "name": "role",
        "label": "Role",
