@@ -499,6 +499,11 @@ Two rules cover the cases that actually occur:
   collection reached through a **button** needs no such wrapper: the button is
   already an identified node of the layout, and a second one is appended beside
   it.
+- **So does the panel beside a list**, for the same reason: the story of the
+  row clicked (its activities) is what another plugin wants to put its own view
+  next to (its documents). A panel of `type: tabs` with one tab, `id:
+  relations`, takes a sibling tab by merge; a lone tab is drawn as a labelled
+  band.
 
 Restructuring anyway, when the hook is missing and the base plugin cannot be
 changed, means republishing the piece under a name and referencing it — a

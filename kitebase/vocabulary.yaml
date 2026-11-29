@@ -75,7 +75,8 @@ pages.*.panels[].panels[].props: '*'
 pages.*.panels[].props: '*'
 pages.*.panels[].props.*[]: '*'
 pages.*.panels[].source: [filters, model, order_by]
-pages.*.panels[].tabs[]: [id, label]
+pages.*.panels[].tabs[]: [component, id, label, props, type]
+pages.*.panels[].tabs[].props: '*'
 pages.*.panels[].trigger: [event, from, pass]
 schemas.*: '*'
 schemas.*.*: [scale, type]

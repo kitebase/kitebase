@@ -110,6 +110,22 @@ def test_new_table_column_and_index_are_applied(engine):
     assert diff_schema(engine, md).is_aligned
 
 
+def test_a_new_column_indexed_by_its_own_flag_is_applied_once(engine):
+    """`index: True` in a model, as the generator writes it: the index is a
+    change of its own, and the column is added without it."""
+    md = base_metadata()
+    md.tables['book'].append_column(sa.Column('format', sa.String(10), index=True))
+
+    diff = diff_schema(engine, md)
+    assert {c.kind for c in diff.safe} == {'add_column', 'add_index'}
+
+    apply_diff(engine, diff)
+
+    assert 'format' in column_info(engine, 'book')
+    assert 'ix_book_format' in {i['name'] for i in sa.inspect(engine).get_indexes('book')}
+    assert diff_schema(engine, md).is_aligned
+
+
 def test_widening_a_string_keeps_data_indexes_and_keys(engine):
     """On SQLite this is a full table rebuild — everything must come across."""
     md = base_metadata()

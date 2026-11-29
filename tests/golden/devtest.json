@@ -879,6 +879,15 @@
      "$plugin": "dms"
     },
     {
+     "name": "format",
+     "type": "String",
+     "length": 10,
+     "index": true,
+     "label": "Format",
+     "editable": false,
+     "$plugin": "dms"
+    },
+    {
      "name": "mime",
      "type": "String",
      "length": 100,
@@ -3418,6 +3427,15 @@
    "content": {
     "type": "plugin",
     "component": "dms.note",
+    "$plugin": "dms"
+   },
+   "$plugin": "dms"
+  },
+  "dms_record": {
+   "title": "Documents",
+   "content": {
+    "type": "plugin",
+    "component": "dms.record",
     "$plugin": "dms"
    },
    "$plugin": "dms"
@@ -6220,7 +6238,7 @@
      "$plugin": "dms"
     },
     {
-     "field": "kind",
+     "field": "format",
      "title": "Format",
      "width": 80,
      "$plugin": "dms"

@@ -886,10 +886,12 @@ def _copy_of(column: Any, *, nullable: Optional[bool] = None) -> Any:
     """
     A detached copy of a metadata column, so the live metadata is not touched.
     Bare of constraints: its foreign keys and unique constraint are changes of
-    their own (`_constraint_changes`), applied in the constraint phase.
+    their own (`_constraint_changes`), applied in the constraint phase, and so
+    is the index of `index=True`, applied in the index phase.
     """
     copy = column._copy() if hasattr(column, '_copy') else column.copy()
     copy.unique = False
+    copy.index = None
     for fk in list(copy.foreign_keys):
         copy.foreign_keys.discard(fk)
     if nullable is not None:
