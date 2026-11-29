@@ -6364,6 +6364,23 @@
        ]
       },
       {
+       "id": "links",
+       "label": "Linked to",
+       "layout": [
+        {
+         "id": "links",
+         "type": "section",
+         "fields": [
+          {
+           "name": "links",
+           "label": "Records",
+           "widget": "dms.links"
+          }
+         ]
+        }
+       ]
+      },
+      {
        "id": "envelope",
        "label": "Envelope",
        "layout": [
@@ -6649,6 +6666,103 @@
         "field": "id",
         "create": false
        }
+      }
+     ],
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "dms_record_upload_form": {
+   "type": "form",
+   "presentation": "dialog",
+   "source": {
+    "$plugin": "dms"
+   },
+   "layout": [
+    {
+     "type": "section",
+     "id": "document",
+     "fields": [
+      {
+       "name": "container",
+       "label": "Container",
+       "type": "String",
+       "required": true
+      },
+      {
+       "name": "role",
+       "label": "Role",
+       "type": "String",
+       "help": "What the document is for the record."
+      },
+      {
+       "name": "type",
+       "label": "Type",
+       "widget": "combobox",
+       "choices_endpoint": "dms_type_choices"
+      }
+     ],
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "dms_record_pick_form": {
+   "type": "form",
+   "presentation": "dialog",
+   "source": {
+    "$plugin": "dms"
+   },
+   "layout": [
+    {
+     "type": "section",
+     "id": "document",
+     "fields": [
+      {
+       "name": "document_id",
+       "label": "Document",
+       "required": true,
+       "widget": "fk",
+       "foreign_key": {
+        "target": "Document",
+        "field": "id"
+       }
+      },
+      {
+       "name": "role",
+       "label": "Role",
+       "type": "String",
+       "help": "What the document is for the record."
+      }
+     ],
+     "$plugin": "dms"
+    }
+   ],
+   "$plugin": "dms"
+  },
+  "dms_link_to_form": {
+   "type": "form",
+   "presentation": "dialog",
+   "source": {
+    "$plugin": "dms"
+   },
+   "layout": [
+    {
+     "type": "section",
+     "id": "record",
+     "fields": [
+      {
+       "name": "id",
+       "label": "Record",
+       "required": true,
+       "widget": "fk"
+      },
+      {
+       "name": "role",
+       "label": "Role",
+       "type": "String",
+       "help": "What the document is for the record."
       }
      ],
      "$plugin": "dms"
