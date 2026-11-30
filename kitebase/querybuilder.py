@@ -144,6 +144,63 @@ def coerce_temporal(column, value):
     return one(value)
 
 
+_NUMBER_WORDS = {'Integer': 'a whole number', 'Float': 'a number', 'Numeric': 'a number'}
+_TRUE = {'true', '1', 'yes'}
+_FALSE = {'false', '0', 'no'}
+
+
+def coerce_scalar(column, value):
+    """
+    Turn the text of a filter value into the number or boolean its column holds,
+    and refuse a text that is neither.
+
+    `{"units_in_stock": ["<", "reorder_level"]}` compares the column with the
+    string 'reorder_level', and on SQLite a number is always less than a text:
+    the condition holds for every row, in silence. A comparison between two
+    columns is a virtual column (`stock < level`), never a name in the value.
+    Text that reads as a value of the column's type is converted ("12", "true"),
+    so a JSON client may send either; anything else is an error naming the
+    column. Other values and columns pass through unchanged; a list is coerced
+    item by item (between, in).
+    """
+    kind = getattr(column, 'type', None)
+    if isinstance(kind, sqltypes.TypeDecorator):
+        kind = kind.impl
+    if isinstance(kind, sqltypes.Boolean):
+        convert, expected = _to_bool, 'true or false'
+    elif isinstance(kind, sqltypes.Integer):
+        convert, expected = int, _NUMBER_WORDS['Integer']
+    elif isinstance(kind, sqltypes.Float):
+        convert, expected = float, _NUMBER_WORDS['Float']
+    elif isinstance(kind, sqltypes.Numeric):
+        convert, expected = decimal.Decimal, _NUMBER_WORDS['Numeric']
+    else:
+        return value
+
+    def one(v):
+        if not isinstance(v, str):
+            return v
+        try:
+            return convert(v.strip())
+        except (ValueError, ArithmeticError):
+            name = getattr(column, 'key', None) or getattr(column, 'name', column)
+            raise ValueError(f"'{name}' holds {expected}, and the filter compares it "
+                             f"with '{v}'") from None
+
+    if isinstance(value, (list, tuple)):
+        return [one(v) for v in value]
+    return one(value)
+
+
+def _to_bool(text: str) -> bool:
+    word = text.lower()
+    if word in _TRUE:
+        return True
+    if word in _FALSE:
+        return False
+    raise ValueError(text)
+
+
 # Precision of an ISO datetime string, read from its length: a day, a minute
 # ('2026-09-29T08:10') or a second. Anything finer is an instant.
 _SPAN_STEPS = {
@@ -2221,6 +2278,10 @@ class FilterBuilder:
         if period is not None:
             return period
         value = coerce_temporal(column, value)
+        # A pattern is text whatever the column, and `has` reads codes: only a
+        # comparison wants the value in the column's own type.
+        if op not in ('like', 'ilike', 'has', 'isnull', 'isnotnull'):
+            value = coerce_scalar(column, value)
         if op == 'eq':
             return column == value
         elif op == 'ne':
