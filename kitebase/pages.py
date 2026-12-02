@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from kitebase import access
 from kitebase.errors import NotFound
+import kitebase.presets
 import kitebase.refsets
 from kitebase.utils import deep_merge
 
@@ -520,6 +521,8 @@ def _resolve(app: Any, page_id: str):
         content = resolved.get('content')
         if isinstance(content, dict) and content.get('type', 'form') == 'form':
             _fill_fields(app, content)
+        if isinstance(content, dict) and content.get('presets'):
+            kitebase.presets.fill(app, content, field_from_column)
         return resolved, collections
 
     auto = resolve_auto_page(app, page_id)

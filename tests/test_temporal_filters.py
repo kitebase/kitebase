@@ -113,3 +113,68 @@ def test_date_and_time_columns(session):
 
 def test_null_checks_untouched(session):
     assert ids(session, [{'start': ['isnotnull']}]) == [1, 2, 3]
+
+
+# ── Named periods ───────────────────────────────────────────────────────────
+
+import kitebase.querybuilder as qb
+from kitebase import apptime
+from kitebase.querybuilder import period_bounds
+
+D = datetime.date
+
+
+def test_period_bounds_days_and_months():
+    wed = D(2026, 9, 30)
+    assert period_bounds('today', wed) == (wed, wed)
+    assert period_bounds('yesterday', D(2026, 10, 1)) == (wed, wed)
+    assert period_bounds('this_month', wed) == (D(2026, 9, 1), wed)
+    assert period_bounds('last_month', D(2026, 3, 15)) == (D(2026, 2, 1), D(2026, 2, 28))
+    assert period_bounds('last_month', D(2026, 1, 10)) == (D(2025, 12, 1), D(2025, 12, 31))
+    assert period_bounds('this_year', wed) == (D(2026, 1, 1), D(2026, 12, 31))
+    assert period_bounds('last_year', wed) == (D(2025, 1, 1), D(2025, 12, 31))
+
+
+def test_period_bounds_week_follows_the_declared_start():
+    wed = D(2026, 9, 30)
+    assert period_bounds('this_week', wed, week_start=0) == (D(2026, 9, 28), D(2026, 10, 4))
+    assert period_bounds('last_week', wed, week_start=0) == (D(2026, 9, 21), D(2026, 9, 27))
+    assert period_bounds('this_week', wed, week_start=6) == (D(2026, 9, 27), D(2026, 10, 3))
+    # On the first day of the week, the week is the one that starts today
+    assert period_bounds('this_week', D(2026, 9, 27), week_start=6)[0] == D(2026, 9, 27)
+
+
+def test_period_bounds_refuses_an_unknown_name():
+    with pytest.raises(ValueError, match="Unknown period 'next_month'"):
+        period_bounds('next_month', D(2026, 9, 30))
+
+
+def test_period_filter_on_datetime_and_date(session, monkeypatch):
+    monkeypatch.setattr(qb, '_today', lambda: D(2026, 9, 30))
+    assert ids(session, [{'start': ['period', 'today']}]) == [2]
+    assert ids(session, [{'start': ['period', 'this_month']}]) == [1, 2]
+    assert ids(session, [{'day': ['period', 'yesterday']}]) == [1]
+    assert ids(session, [{'day': ['period', 'this_week']}]) == [1, 2, 3]
+
+
+def test_period_filter_refuses_a_column_that_is_not_a_date(session):
+    with pytest.raises(ValueError, match="applies to a date"):
+        ids(session, [{'hour': ['period', 'today']}])
+
+
+def test_week_start_is_declared_by_name():
+    try:
+        apptime.set_week_start('Sunday')
+        assert apptime.week_start() == 6
+        apptime.set_week_start(None)
+        assert apptime.week_start() == 0
+        with pytest.raises(ValueError, match="day of the week"):
+            apptime.set_week_start('domenica')
+    finally:
+        apptime.set_week_start(None)
+
+
+def test_period_inside_an_or_group(session, monkeypatch):
+    monkeypatch.setattr(qb, '_today', lambda: D(2026, 9, 30))
+    assert ids(session, [{'op': 'or', 'conditions': [
+        {'day': ['period', 'yesterday']}, {'start': ['ge', '2026-10-01']}]}]) == [1, 3]

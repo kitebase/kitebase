@@ -4,7 +4,7 @@
 menu_items.*: [action, confirm, doc, icon, label, op, order, panel, parent, target, url]
 menus.*: [doc, home_page, label]
 pages.*: [access, breadcrumb, confirm_on_leave, content, doc, help, help_compose, panels, title]
-pages.*.content: [actions, allow_views, card, columns, component, fields, kanban, layout, navigator, on_saved, phases, policy, props, rules, source, type]
+pages.*.content: [actions, allow_views, card, columns, component, fields, kanban, layout, navigator, on_saved, phases, policy, preset, presets, props, rules, source, type]
 pages.*.content.actions: [toolbar]
 pages.*.content.card: [details, image, ribbon, subtitle, title]
 pages.*.content.columns[]: [align, field, formatter, formatter_params, title, tone, width]
@@ -58,6 +58,10 @@ pages.*.content.on_saved.update.params: '*'
 pages.*.content.phases[]: [id, label, next, nodes, summary]
 pages.*.content.phases[].next: [endpoint, label]
 pages.*.content.policy: [button_style, editable]
+pages.*.content.presets[]: [id, label, params, where]
+pages.*.content.presets[].params[]: [default, field, label, name, required, type]
+pages.*.content.presets[].where[]: '*'
+pages.*.content.presets[].where[].*[]: '*'
 pages.*.content.props: '*'
 pages.*.content.props.*[]: '*'
 pages.*.content.rules[]: [field, op, value]
@@ -92,7 +96,7 @@ tables.*.many_to_many.target2: [collection, column, db_type, id, table]
 tables.*.state: [column, folded, order, within]
 types.*: [accept, autoincrement, base, case, columns, default, deferred, doc, duplicate, editable, help, help_how, hidden, index, label, length, max_size, media, nullable, on_write, precision, primary_key, query_rank, resize, scale, secret, unique, validate, virtual, widget]
 types.*.columns[]: [autoincrement, base, column_group, default, deferred, doc, duplicate, editable, granularity, help, hidden, label, length, name, nullable, on_write, onupdate, primary_key, query_rank, secret, type, unique, validate, widget]
-views.*: [actions, allow_views, card, columns, component, data_schema, doc, fields, kanban, layout, navigator, policy, presentation, props, source, type]
+views.*: [actions, allow_views, card, columns, component, data_schema, doc, fields, kanban, layout, navigator, policy, presentation, presets, props, source, type]
 views.*.actions: [row, toolbar]
 views.*.actions.row[]: [action, confirm, id, op, panel, params, pass]
 views.*.actions.row[].params: '*'
@@ -133,6 +137,10 @@ views.*.navigator.commands[].params: '*'
 views.*.navigator.commands[].when: [field, op, value]
 views.*.navigator.commands[].when[]: [field, op, value]
 views.*.policy: [button_style, editable, selection]
+views.*.presets[]: [id, label, params, where]
+views.*.presets[].params[]: [default, field, label, name, required, type]
+views.*.presets[].where[]: '*'
+views.*.presets[].where[].*[]: '*'
 views.*.props: '*'
 views.*.source: [autofocus, data, defaults, endpoint, filters, group_by, id, joins, model, order_by, pass, save_endpoint]
 views.*.source.data: '*'

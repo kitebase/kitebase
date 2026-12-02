@@ -65,4 +65,15 @@ register_translations('it', {
     'version':                          'versione',
     'See':                              'Vedi',
     'Other pages':                      'Altre pagine',
+
+    # The periods of a filter (kitebase.presets)
+    'Today':                            'Oggi',
+    'Yesterday':                        'Ieri',
+    'This week':                        'Questa settimana',
+    'Last week':                        'Settimana scorsa',
+    'This month':                       'Questo mese',
+    'Last month':                       'Mese scorso',
+    'This year':                        "Quest'anno",
+    'Last year':                        'Anno scorso',
+    'Any date':                         'Tutte le date',
 })

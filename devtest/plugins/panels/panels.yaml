@@ -346,6 +346,14 @@ pages:
           pass: [id]
         $ref: "views.loan_detail_view"
 
+  # The same list with a preset in force: it opens on the books still out,
+  # and the chip says so; the x gives back every loan.
+  loans_out:
+    title: Loans out
+    content:
+      $ref: "views.loan_list_view"
+      preset: out
+
 
 views:
 
@@ -499,6 +507,29 @@ views:
       - field: borrowed_at
       - field: due_date
       - field: returned_at
+    # Prepared filters, in the funnel's menu: a name and the conditions it
+    # adds; with params a small form asks for them first (a lookup, a period).
+    presets:
+      - id: out
+        label: Out
+        where: [{returned_at: [isnull]}]
+      - id: today
+        label: Lent today
+        where: [{borrowed_at: [period, today]}]
+      # An or is a group of its own: the books out, and those back this week
+      - id: out_or_back
+        label: Out or back this week
+        where:
+          - op: or
+            conditions:
+              - {returned_at: [isnull]}
+              - {returned_at: [period, this_week]}
+      - id: member
+        label: Of a member
+        where: [{library_user_id: $member}, {borrowed_at: [period, $period]}]
+        params:
+          - {name: member, field: library_user_id}
+          - {name: period, label: Lent, type: Period, default: this_month}
     navigator:
       commands:
         # The ticket printed when a loan is made (library/loans.py), again on demand

@@ -23,7 +23,7 @@ import difflib
 import re
 from typing import Any, Dict, List, Optional, Set
 
-from kitebase import access, help_texts, media, settings, state
+from kitebase import access, help_texts, media, presets, settings, state
 from kitebase.sections import get_section, sections
 
 # Only plain identifiers ('title') and dotted fields ('Publisher.name') are
@@ -149,6 +149,9 @@ def _walk(app: Any, obj: Any, path: str, plugin: Optional[str],
 
         if isinstance(obj.get('source'), dict):
             _check_view(app, obj, path, plugin, issues)
+        elif obj.get('preset') and isinstance(ref, str):
+            # A page that names the active preset of a view it takes by $ref
+            _check_active_preset(app, obj, path, plugin, issues)
 
         if obj.get('action') == 'stack_push':
             _check_push_target(app, obj, path, plugin, issues)
@@ -224,9 +227,24 @@ def _check_view(app: Any, view: Dict[str, Any], path: str,
             _check_tone(col, f'{path}.columns[{field}]', plugin, issues)
 
     _check_card(view, keys, path, plugin, issues)
+    for severity, code, where, message in presets.check(view, table, path):
+        issues.append(make_issue(severity, code, where, message, plugin))
     issues.extend(state.check_board(table, view.get('kanban'), path, plugin))
     _check_fields(view.get('fields') or [], colnames, model,
                   f'{path}.fields', plugin, issues)
+
+
+def _check_active_preset(app: Any, obj: Dict[str, Any], path: str,
+                         plugin: Optional[str], issues: List[Dict[str, Any]]) -> None:
+    try:
+        view = app.plugins.resolve_refs(obj)
+    except Exception:
+        return   # the unresolved $ref is reported on its own
+    ids = {p.get('id') for p in view.get('presets') or [] if isinstance(p, dict)}
+    if view['preset'] not in ids:
+        issues.append(make_issue(
+            'error', 'preset-unknown', f'{path}.preset',
+            f"preset '{view['preset']}' is active but the view does not declare it", plugin))
 
 
 # The tones a view may give a row (client: components/tone.ts): names, drawn

@@ -50,6 +50,12 @@ _TOLERANCE_SECONDS = 30
 _name: Optional[str] = None
 _zone: Optional[ZoneInfo] = None
 
+# The day a week starts on, 0 = Monday as in date.weekday(). A fact of the
+# organisation like its timezone: "last week" must be the same rows for
+# everyone in it, whatever language each one reads the screen in.
+WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+_week_start = 0
+
 
 def set_app_timezone(name: Optional[str]) -> None:
     """
@@ -76,6 +82,31 @@ def set_app_timezone(name: Optional[str]) -> None:
             f"on a slim image the tzdata package may be missing."
         ) from e
     _name = name
+
+
+def set_week_start(name: Optional[str]) -> None:
+    """
+    Declare the first day of the week, from the `week_start:` entry of
+    config.yaml ('monday', 'sunday'...). None or empty is Monday, as ISO 8601
+    and most of the world count it.
+
+    Raises:
+        ValueError: the name is not a day of the week
+    """
+    global _week_start
+    if not name:
+        _week_start = 0
+        return
+    day = str(name).strip().lower()
+    if day not in WEEKDAYS:
+        raise ValueError(f"config.yaml declares week_start '{name}': it must be a day "
+                         f"of the week in English ({', '.join(WEEKDAYS)})")
+    _week_start = WEEKDAYS.index(day)
+
+
+def week_start() -> int:
+    """The first day of the week, 0 = Monday as in date.weekday()."""
+    return _week_start
 
 
 def app_timezone_name() -> Optional[str]:

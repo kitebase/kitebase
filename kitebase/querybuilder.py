@@ -38,6 +38,7 @@ if __name__.startswith('kitebase.'):
 
     from kitebase.refsets import expansion as _set_expansion
     from kitebase.search_sources import search_source as _search_source
+    from kitebase.apptime import today as _today, week_start as _week_start
 else:
     class access:  # noqa: N801 - stands in for the module
         @staticmethod
@@ -78,6 +79,12 @@ else:
     def _search_source(table: str) -> Any:
         return None
 
+    def _today() -> datetime.date:
+        return datetime.date.today()
+
+    def _week_start() -> int:
+        return 0
+
 
 # The escape character LIKE patterns are built with. Postgres already reads a
 # backslash this way; stating it makes every backend agree, and makes the
@@ -116,6 +123,46 @@ _TEMPORAL_PARSERS = (
     (sqltypes.Date, lambda s: datetime.date.fromisoformat(s[:10])),
     (sqltypes.Time, datetime.time.fromisoformat),
 )
+
+
+# The periods `[period, <name>]` names, relative to today: the ones a
+# gestionale's selections are made of.
+PERIODS = ('today', 'yesterday', 'this_week', 'last_week', 'this_month',
+           'last_month', 'this_year', 'last_year')
+
+
+def period_bounds(name: str, today: Optional[datetime.date] = None,
+                  week_start: Optional[int] = None) -> Tuple[datetime.date, datetime.date]:
+    """
+    First and last day of a named period, both included.
+
+    `today` is the organisation's (kitebase.apptime) and the week starts on
+    the day it declares (`week_start:` in config.yaml, Monday when absent):
+    both are read when the query runs, so a saved selection named "this
+    month" keeps meaning this month.
+    """
+    day = today or _today()
+    start_dow = _week_start() if week_start is None else week_start
+    if name == 'today':
+        return day, day
+    if name == 'yesterday':
+        y = day - datetime.timedelta(days=1)
+        return y, y
+    if name in ('this_week', 'last_week'):
+        first = day - datetime.timedelta(days=(day.weekday() - start_dow) % 7)
+        if name == 'last_week':
+            first -= datetime.timedelta(days=7)
+        return first, first + datetime.timedelta(days=6)
+    if name in ('this_month', 'last_month'):
+        first = day.replace(day=1)
+        if name == 'last_month':
+            first = (first - datetime.timedelta(days=1)).replace(day=1)
+        following = (first + datetime.timedelta(days=32)).replace(day=1)
+        return first, following - datetime.timedelta(days=1)
+    if name in ('this_year', 'last_year'):
+        year = day.year - (name == 'last_year')
+        return datetime.date(year, 1, 1), datetime.date(year, 12, 31)
+    raise ValueError(f"Unknown period '{name}': one of {', '.join(PERIODS)}")
 
 
 def coerce_temporal(column, value):
@@ -2274,6 +2321,17 @@ class FilterBuilder:
         Raises:
             ValueError: If operator is not supported or between operator is used incorrectly
         """
+        if op == 'period':
+            # A named period is the interval it covers, read today: on a
+            # DateTime the days count whole, as a date value does.
+            kind = getattr(column, 'type', None)
+            if isinstance(kind, sqltypes.TypeDecorator):
+                kind = kind.impl
+            if not isinstance(kind, (sqltypes.Date, sqltypes.DateTime)):
+                name = getattr(column, 'key', None) or getattr(column, 'name', column)
+                raise ValueError(f"The 'period' operator applies to a date, not to '{name}'")
+            first, last = period_bounds(value)
+            return self._apply_operator(column, 'between', [first.isoformat(), last.isoformat()])
         period = temporal_condition(column, op, value)
         if period is not None:
             return period

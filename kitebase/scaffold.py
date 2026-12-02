@@ -66,6 +66,10 @@ db_engine: "sqlite:///data/{{name}}.sqlite"
 # nothing checks it — which is fine until a container is rebuilt somewhere else.
 # timezone: Europe/Rome
 
+# The day weeks start on, for "this week" and "last week" in the filters.
+# Left out it is Monday, as ISO 8601 counts it.
+# week_start: sunday
+
 # The server only ever looks: if the schema the plugins describe differs from
 # the database, it stops. Changing the database is an explicit command:
 #   uv run kitebase db-check   what differs (read-only)

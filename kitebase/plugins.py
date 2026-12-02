@@ -362,6 +362,7 @@ class PluginsManager:
             "plugins": ['plugins'],
             "db_engine": "",
             "timezone": "",
+            "week_start": "",
         }
         self.app_root = Path(config).resolve().parent
         self.config_file = chosen_config(config)
@@ -412,6 +413,7 @@ class PluginsManager:
         # See kitebase.apptime for why an ambient timezone is the dangerous one.
         apptime.set_app_timezone(self.config['timezone'])
         apptime.check_process_timezone()
+        apptime.set_week_start(self.config['week_start'])
 
         # `log_file` used to redirect this logger alone to a file, truncated at
         # every start. Where the log goes is the process's choice, made once

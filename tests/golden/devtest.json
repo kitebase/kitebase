@@ -2473,6 +2473,15 @@
    "panel": "loan_manager",
    "$plugin": "library"
   },
+  "loans_out": {
+   "label": "Loans out",
+   "icon": "book-up",
+   "parent": "library",
+   "order": 11,
+   "action": "stack_push",
+   "panel": "loans_out",
+   "$plugin": "library"
+  },
   "stats": {
    "label": "Loan statistics",
    "icon": "chart-column",
@@ -3281,6 +3290,15 @@
      "$plugin": "panels"
     }
    ],
+   "$plugin": "panels"
+  },
+  "loans_out": {
+   "title": "Loans out",
+   "content": {
+    "$ref": "views.loan_list_view",
+    "preset": "out",
+    "$plugin": "panels"
+   },
    "$plugin": "panels"
   },
   "book_with_reviews": {
@@ -5350,6 +5368,84 @@
     },
     {
      "field": "returned_at",
+     "$plugin": "panels"
+    }
+   ],
+   "presets": [
+    {
+     "id": "out",
+     "label": "Out",
+     "where": [
+      {
+       "returned_at": [
+        "isnull"
+       ]
+      }
+     ],
+     "$plugin": "panels"
+    },
+    {
+     "id": "today",
+     "label": "Lent today",
+     "where": [
+      {
+       "borrowed_at": [
+        "period",
+        "today"
+       ]
+      }
+     ],
+     "$plugin": "panels"
+    },
+    {
+     "id": "out_or_back",
+     "label": "Out or back this week",
+     "where": [
+      {
+       "op": "or",
+       "conditions": [
+        {
+         "returned_at": [
+          "isnull"
+         ]
+        },
+        {
+         "returned_at": [
+          "period",
+          "this_week"
+         ]
+        }
+       ]
+      }
+     ],
+     "$plugin": "panels"
+    },
+    {
+     "id": "member",
+     "label": "Of a member",
+     "where": [
+      {
+       "library_user_id": "$member"
+      },
+      {
+       "borrowed_at": [
+        "period",
+        "$period"
+       ]
+      }
+     ],
+     "params": [
+      {
+       "name": "member",
+       "field": "library_user_id"
+      },
+      {
+       "name": "period",
+       "label": "Lent",
+       "type": "Period",
+       "default": "this_month"
+      }
+     ],
      "$plugin": "panels"
     }
    ],
