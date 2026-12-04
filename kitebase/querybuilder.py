@@ -37,6 +37,7 @@ if __name__.startswith('kitebase.'):
         return _kitebase_utils.get_app().query_behaviors
 
     from kitebase.refsets import expansion as _set_expansion
+    from kitebase.trees import expansion as _tree_expansion
     from kitebase.search_sources import search_source as _search_source
     from kitebase.apptime import today as _today, week_start as _week_start
 else:
@@ -74,6 +75,9 @@ else:
         return []
 
     def _set_expansion(target_class: Any) -> Any:
+        return None
+
+    def _tree_expansion(target_class: Any) -> Any:
         return None
 
     def _search_source(table: str) -> Any:
@@ -1741,7 +1745,8 @@ class FilterBuilder:
             "ilike": "ilike",
             "is null": "isnull",
             "is not null": "isnotnull",
-            "between": "between"
+            "between": "between",
+            "under": "under"
         }
 
     def apply_filters(self, query: Select, filters_def: Dict[str, Any]) -> Select:
@@ -2335,6 +2340,8 @@ class FilterBuilder:
         period = temporal_condition(column, op, value)
         if period is not None:
             return period
+        if op == 'under':
+            return self._under(column, value)
         value = coerce_temporal(column, value)
         # A pattern is text whatever the column, and `has` reads codes: only a
         # comparison wants the value in the column's own type.
@@ -2372,6 +2379,40 @@ class FilterBuilder:
             return codeset_has(column, value)
         else:
             raise ValueError(f"Unsupported filter operator: {op}")
+
+    def _under(self, column: Any, value: Any) -> ClauseElement:
+        """
+        The rows whose `column` is one of the nodes `value` names, or below one.
+
+        `column` is a foreign key to a tree, or the tree's own key; the target
+        says what "below" is (kitebase.trees): its subtree, in the query, as
+        an IN. A list of nodes matches any of them; an empty list, nothing.
+        """
+        name = getattr(column, 'key', None) or getattr(column, 'name', column)
+        target = self._target_model(column)
+        expand = _tree_expansion(target) if target is not None else None
+        if expand is None:
+            raise ValueError(f"The 'under' operator applies to a key of a tree, "
+                             f"not to '{name}'")
+        keys = value if isinstance(value, list) else [value]
+        keys = [coerce_scalar(column, k) for k in keys]
+        if not keys:
+            return false()
+        return column.in_(expand(target, keys))
+
+    def _target_model(self, column: Any) -> Any:
+        """The model a column names: the one its foreign key points to, or
+        its own when it is the model's key. None when it is neither."""
+        expr = getattr(column, 'expression', column)
+        cols = getattr(expr, 'foreign_keys', None)
+        if cols:
+            table = next(iter(cols)).column.table
+        elif getattr(expr, 'primary_key', False):
+            table = expr.table
+        else:
+            return None
+        return next((m for m in self.models.values()
+                     if getattr(m, '__table__', None) is table), None)
 
 
 class OrderBuilder:

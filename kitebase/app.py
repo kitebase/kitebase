@@ -9,6 +9,7 @@ from kitebase.model_base import BaseApp
 from kitebase.plugins import PluginsManager
 from kitebase.schema import DbTable, DbType, Schema
 from kitebase.state import state_info
+from kitebase import trees
 from kitebase.store import Store
 
 
@@ -340,6 +341,9 @@ class App:
             state = state_info(table)
             if state:
                 table_dict['state'] = state
+            parent = trees.declared(table)
+            if parent:
+                table_dict['tree'] = parent
 
             search = table.search_info
             if search['display_field']:

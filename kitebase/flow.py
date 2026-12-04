@@ -50,6 +50,7 @@ from sqlalchemy import event, inspect as sa_inspect
 
 import kitebase
 import kitebase.context
+from kitebase import trees
 from kitebase import access
 from kitebase.endpoints import CommandDispatcher
 from kitebase.i18n import _f
@@ -84,11 +85,14 @@ def _identity(fn: Callable):
 
 
 def has_rules(table: str) -> bool:
-    return any(t == table for t, _, _ in _RULES.values())
+    return (any(t == table for t, _, _ in _RULES.values())
+            or trees.parent_column(table) is not None)
 
 
 def _rules(table: str, stage: str) -> List[Callable]:
-    return [fn for t, s, fn in _RULES.values() if t == table and s == stage]
+    # A tree refuses a loop before its plugins' rules run (kitebase.trees).
+    core = [trees.refuse_loop] if stage == 'check' and trees.parent_column(table) else []
+    return core + [fn for t, s, fn in _RULES.values() if t == table and s == stage]
 
 
 # ── What a rule can say ───────────────────────────────────────────────────────
