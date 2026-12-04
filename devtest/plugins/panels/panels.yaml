@@ -189,6 +189,12 @@ pages:
                     target: Publisher
                     field: id
                   width: 35%
+                - name: genre_id
+                  widget: fk
+                  foreign_key:
+                    target: Genre
+                    field: id
+                  width: 30%
                 - name: publication_date
                   width: 20%
                 - name: price

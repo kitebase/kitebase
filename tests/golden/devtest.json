@@ -1481,6 +1481,49 @@
    ],
    "$plugin": "books"
   },
+  "Genre": {
+   "name": "genres",
+   "help": "A genre of the catalogue, under a broader one; a filter on a genre takes its whole branch.",
+   "tags": [
+    "anag"
+   ],
+   "tree": "parent_id",
+   "code_field": "code",
+   "columns": [
+    {
+     "name": "id",
+     "type": "ID",
+     "$plugin": "books"
+    },
+    {
+     "name": "code",
+     "type": "String",
+     "length": 10,
+     "nullable": false,
+     "unique": true,
+     "$plugin": "books"
+    },
+    {
+     "name": "name",
+     "type": "Name",
+     "nullable": false,
+     "$plugin": "books"
+    },
+    {
+     "name": "parent_id",
+     "type": "Integer",
+     "nullable": true,
+     "label": "Broader genre",
+     "foreign_key": {
+      "target": "Genre.id",
+      "relation": "parent",
+      "backref": "children"
+     },
+     "$plugin": "books"
+    }
+   ],
+   "$plugin": "books"
+  },
   "Publisher": {
    "name": "publishers",
    "tags": [
@@ -1600,6 +1643,17 @@
      "help": "The publisher of this edition.",
      "foreign_key": {
       "target": "Publisher.id"
+     },
+     "$plugin": "books"
+    },
+    {
+     "name": "genre_id",
+     "type": "Integer",
+     "nullable": true,
+     "index": true,
+     "label": "Genre",
+     "foreign_key": {
+      "target": "Genre.id"
      },
      "$plugin": "books"
     },
@@ -2404,6 +2458,15 @@
    "panel": "publisher_list",
    "$plugin": "books"
   },
+  "genres": {
+   "label": "Genres",
+   "icon": "network",
+   "parent": "catalog",
+   "order": 25,
+   "action": "stack_push",
+   "panel": "genre_list",
+   "$plugin": "books"
+  },
   "books": {
    "label": "Books",
    "icon": "book",
@@ -3011,6 +3074,15 @@
            "field": "id"
           },
           "width": "35%"
+         },
+         {
+          "name": "genre_id",
+          "widget": "fk",
+          "foreign_key": {
+           "target": "Genre",
+           "field": "id"
+          },
+          "width": "30%"
          },
          {
           "name": "publication_date",
@@ -7530,6 +7602,7 @@
     "Book.*",
     "Author.*",
     "Publisher.*",
+    "Genre.*",
     "BookAuthor.*",
     "BookTag.*",
     "Review.read",

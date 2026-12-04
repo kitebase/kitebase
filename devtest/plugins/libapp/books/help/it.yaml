@@ -14,6 +14,10 @@ tables.Author.columns.bio:
   en: The text the Fetch biography command loads, which you can then change.
   it: ''
 
+tables.Genre:
+  en: A genre of the catalogue, under a broader one; a filter on a genre takes its whole branch.
+  it: Un genere del catalogo, sotto uno più ampio; un filtro su un genere ne prende tutto il ramo.
+
 tables.Book:
   en: A book of the catalogue, one row per title, with the data of this edition.
   it: ''

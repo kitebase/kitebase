@@ -1,0 +1,8 @@
+- { id: 1, code: FIC, name: Fiction }
+- { id: 2, code: CRIME, name: Crime, parent_id: 1 }
+- { code: NOIR, name: Noir, parent_id: 2 }
+- { code: DETECT, name: Detective, parent_id: 2 }
+- { code: SF, name: Science fiction, parent_id: 1 }
+- { id: 3, code: NONFIC, name: Non-fiction }
+- { code: HIST, name: History, parent_id: 3 }
+- { code: SCI, name: Science, parent_id: 3 }

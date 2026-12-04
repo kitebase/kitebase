@@ -24,6 +24,7 @@ roles:
       - Book.*
       - Author.*
       - Publisher.*
+      - Genre.*
       - BookAuthor.*
       - BookTag.*
       - Review.read

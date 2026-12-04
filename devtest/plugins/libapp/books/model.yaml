@@ -60,6 +60,37 @@ tables:
         columns: [nationality, last_name]
         description: "Authors by country"
 
+  # A tree (kitebase/trees.py): a filter on a book's genre with "is under"
+  # takes the genre and every genre below it, at any depth.
+  Genre:
+    name: genres
+    help: A genre of the catalogue, under a broader one; a filter on a genre takes its whole branch.
+    tags: [anag]
+    tree: parent_id
+    code_field: code
+    columns:
+      - name: id
+        type: ID
+
+      - name: code
+        type: String
+        length: 10
+        nullable: false
+        unique: true
+
+      - name: name
+        type: Name
+        nullable: false
+
+      - name: parent_id
+        type: Integer
+        nullable: true
+        label: Broader genre
+        foreign_key:
+          target: Genre.id
+          relation: parent
+          backref: children
+
   Publisher:
     name: publishers
     tags: [anag]
@@ -145,6 +176,14 @@ tables:
         help: The publisher of this edition.
         foreign_key:
           target: Publisher.id
+
+      - name: genre_id
+        type: Integer
+        nullable: true
+        index: true
+        label: Genre
+        foreign_key:
+          target: Genre.id
 
       # Markdown: written as rich text in the form (the editor widget)
       - name: description
