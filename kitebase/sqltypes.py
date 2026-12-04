@@ -31,6 +31,12 @@ class CaseString(sqlalchemy.types.TypeDecorator):
             return value
         return value.upper() if self.case == 'upper' else value.lower()
 
+    @property
+    def python_type(self) -> type:
+        # A decorator answers `object` unless told: a code in one case is
+        # text, and a lookup by code (a seed, an import) asks this to know it.
+        return str
+
 
 # The character that wraps every code of a CodeSet, on both sides.
 CODESET_DELIMITER = ','

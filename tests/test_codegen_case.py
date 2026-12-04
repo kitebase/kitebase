@@ -123,6 +123,22 @@ def test_query_parameters_are_normalised_too(tmp_path, monkeypatch):
     assert found is not None
 
 
+def test_a_code_in_one_case_is_text(tmp_path, monkeypatch):
+    """A lookup by code (a seed, an import, the combobox) asks the column what
+    it holds: a decorator answers `object` unless it says otherwise."""
+    from kitebase.querybuilder import FilterBuilder
+    module = load(tmp_path, generate(tmp_path, monkeypatch, SUBJECT))
+    session, Subject = session_for(module)
+    session.add(Subject(tax_code='RSSMRA80A01H501U'))
+    session.commit()
+
+    assert Subject.__table__.c.tax_code.type.python_type is str
+    value = FilterBuilder._as_key_value(Subject, 'tax_code', 'rssmra80a01h501u')
+    assert value == 'rssmra80a01h501u'
+    clause = Subject.tax_code == value
+    assert session.scalars(select(Subject).where(clause)).one_or_none() is not None
+
+
 def test_case_can_be_declared_on_a_type(tmp_path, monkeypatch):
     """Types are inherited by the columns that use them, `case` included."""
     source = generate(
