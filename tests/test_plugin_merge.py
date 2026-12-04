@@ -380,3 +380,20 @@ def test_columns_merge_by_name_like_any_identified_list(pm):
     title = columns[2]
     assert (title["type"], title["length"], title["$plugin"]) == ("String", 120, "library")
     assert all("$after" not in c for c in columns)
+
+
+# A positional item another plugin adds to an identified list: a `- filler:`
+# in a form column. It stays itself, where it was put, and two stay two.
+
+def test_new_item_without_identity_stays_positional(pm):
+    base = [{"name": "a"}, {"name": "b"}]
+    new = [{"filler": None}, {"name": "c"}, {"filler": None}, {"name": "d"}]
+    result = pm._merge_lists(base, new, "p", "k")
+    assert [r.get("name", "|") for r in result] == ["a", "b", "|", "c", "|", "d"]
+    assert all(r is not None for r in result)
+
+
+def test_new_item_without_identity_honours_after(pm):
+    base = [{"name": "a"}, {"name": "b"}]
+    result = pm._merge_lists(base, [{"filler": None, "$after": "a"}], "p", "k")
+    assert [r.get("name", "|") for r in result] == ["a", "|", "b"]

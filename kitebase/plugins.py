@@ -978,6 +978,17 @@ class PluginsManager:
             clean = {k: v for k, v in item.items() if k not in ('$remove', '$after', '$before')}
             clean.setdefault('$plugin', plugin)
 
+            if identity is None and not remove:
+                # Positional, like the ones of the base: a `- filler:` a second
+                # plugin adds to a form column. Indexed under None it came back
+                # as a null the client could not draw, and a second one took
+                # the place of the first.
+                if after or before:
+                    deferred.append((after, before, clean))
+                else:
+                    order.append(clean)
+                continue
+
             if remove:
                 if identity in index:
                     del index[identity]
