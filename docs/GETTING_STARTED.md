@@ -378,13 +378,18 @@ that same first terminal:
 uv run kitebase dev
 #   server  server_fastapi.py  →  http://localhost:8300
 #           against the library at /…/kitebase
-#   client  shell              ←  /…/myapp           http://localhost:5174
+#   client  shell              ←  /…/myapp           http://localhost:5300
 ```
 
-**Open <http://localhost:5174> and log in with `admin` / `admin`.** This is the
+**Open <http://localhost:5300> and log in with `admin` / `admin`.** This is the
 first page of the whole road: the menu, the example items with their rows, and
 the list and form of the table you declared, all drawn from the descriptors the
 server sends.
+
+The client's port is the server's, 3000 below: an application on 8301 is served
+on 5301. Give each application a port of its own and they can all run at once,
+each with its own origin, so the login of one is never read by another. The
+port is strict: when it is taken, the client stops and says so.
 
 Those credentials are seeded by a generated application the first time it runs,
 with the example rows, and only while the tables are empty. They are there so
@@ -449,7 +454,7 @@ uv run server_flask.py                         # or server_fastapi.py
 
 # terminal 2 — the client, told which application it serves
 cd ../../client
-KITEBASE_APP_ROOT=/path/to/myapp pnpm --filter shell dev    # localhost:5174
+KITEBASE_APP_ROOT=/path/to/myapp pnpm --filter shell dev    # localhost:5300
 ```
 
 `kitebase dev --no-client` and `--no-server` run one half with the other left to
@@ -722,7 +727,7 @@ corepack gives it to you, as in [Appendix A](#appendix-a--prerequisites-by-platf
 
 ```bash
 cd server/devtest  && python server_fastapi.py           # 8300, the library's bench
-cd commons/demo    && uv run kitebase dev --no-client    # 8302, the shared plugins
+cd commons/demo    && uv run kitebase dev --no-client    # 8301, the shared plugins
 cd client          && pnpm dev                           # 5173, playground, on devtest
 ```
 
