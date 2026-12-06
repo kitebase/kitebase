@@ -14,7 +14,7 @@ pages.*.content.columns[].tone.values: '*'
 pages.*.content.fields[]: [help, label, name, type, widget]
 pages.*.content.kanban: [folded, sum, within_filters]
 pages.*.content.kanban.within_filters: '*'
-pages.*.content.layout[]: [children, columns, fields, fk, id, label, model, pages, sequence, type, view]
+pages.*.content.layout[]: [children, columns, fields, fk, height, id, label, model, pages, sequence, type, view]
 pages.*.content.layout[].children[]: [id, layout, type]
 pages.*.content.layout[].children[].layout[]: [count, endpoint, help, icon, label, opens, pass, type]
 pages.*.content.layout[].children[].layout[].opens: [fk, id, model, page, type, view]
@@ -32,7 +32,7 @@ pages.*.content.layout[].fields[]: [choices, choices_endpoint, help, label, name
 pages.*.content.layout[].fields[].choices[]: [label, value]
 pages.*.content.layout[].fields[].placeholders[]: [label, name]
 pages.*.content.layout[].pages[]: [count, id, label, layout]
-pages.*.content.layout[].pages[].layout[]: [columns, component, defaults, domain, fk, form, id, label, model, prefill, readonly, sequence, type, view]
+pages.*.content.layout[].pages[].layout[]: [columns, component, defaults, domain, fk, form, height, id, label, model, prefill, readonly, sequence, type, view]
 pages.*.content.layout[].pages[].layout[].columns[]: [fields, id]
 pages.*.content.layout[].pages[].layout[].columns[].fields[]: [choices_endpoint, filler, help, label, name, type, widget, width]
 pages.*.content.layout[].pages[].layout[].defaults: '*'
@@ -43,8 +43,9 @@ pages.*.content.layout[].pages[].layout[].view.columns[]: [field, title, width]
 pages.*.content.layout[].pages[].layout[].view.navigator: [commands]
 pages.*.content.layout[].pages[].layout[].view.navigator.commands[]: [endpoint, help, id, label, scope]
 pages.*.content.layout[].pages[].layout[].view.source: [order_by]
-pages.*.content.layout[].view: [columns, type]
+pages.*.content.layout[].view: [columns, source, type]
 pages.*.content.layout[].view.columns[]: [field, title, width]
+pages.*.content.layout[].view.source: [order_by]
 pages.*.content.navigator: [commands, mode]
 pages.*.content.navigator.commands[]: [endpoint, help, icon, id, key, label, params, scope, toolbar, when]
 pages.*.content.navigator.commands[].params: '*'
@@ -65,7 +66,7 @@ pages.*.content.presets[].where[].*[]: '*'
 pages.*.content.props: '*'
 pages.*.content.props.*[]: '*'
 pages.*.content.rules[]: [field, op, value]
-pages.*.content.source: [defaults, domain, endpoint, filters, id, joins, model, order_by, params, save_endpoint]
+pages.*.content.source: [defaults, domain, endpoint, filters, id, joins, limit, model, order_by, params, save_endpoint]
 pages.*.content.source.defaults: '*'
 pages.*.content.source.domain[]: '*'
 pages.*.content.source.joins[]: '*'
