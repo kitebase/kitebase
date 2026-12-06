@@ -599,44 +599,6 @@
    ],
    "$plugin": "users"
   },
-  "UserLog": {
-   "name": "user_logs",
-   "mixins": [
-    "TimeStamp"
-   ],
-   "columns": [
-    {
-     "name": "id",
-     "type": "ID",
-     "$plugin": "users"
-    },
-    {
-     "name": "level",
-     "type": "String",
-     "$plugin": "users"
-    },
-    {
-     "name": "message",
-     "type": "String",
-     "$plugin": "users"
-    },
-    {
-     "name": "user_id",
-     "nullable": true,
-     "foreign_key": {
-      "target": "User.id",
-      "ondelete": "SET NULL"
-     },
-     "$plugin": "users"
-    },
-    {
-     "name": "endpoint",
-     "type": "Json",
-     "$plugin": "users"
-    }
-   ],
-   "$plugin": "users"
-  },
   "EditMarker": {
    "name": "edit_markers",
    "label": "Edit marker",
@@ -2301,15 +2263,6 @@
    "order": 10,
    "action": "stack_push",
    "panel": "user_list",
-   "$plugin": "menu"
-  },
-  "userlogs": {
-   "label": "User logs",
-   "icon": "file-text",
-   "parent": "masters",
-   "order": 20,
-   "action": "stack_push",
-   "panel": "userlog_list",
    "$plugin": "menu"
   },
   "documents": {
