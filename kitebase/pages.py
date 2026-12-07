@@ -23,6 +23,7 @@ from kitebase import access
 from kitebase.errors import NotFound
 import kitebase.presets
 import kitebase.refsets
+import kitebase.suggest
 from kitebase.utils import deep_merge
 
 _JSON_SCALARS = (str, int, float, bool, type(None))
@@ -273,6 +274,13 @@ def field_from_column(col: Any) -> Dict[str, Any]:
             entry['required'] = True
     if attrs.get('nullable') is False and attrs.get('default') is None:
         entry['required'] = True
+    # Where the suggestions of a free-text column come from, resolved (suggest.py)
+    if 'suggest' in attrs:
+        spec = kitebase.suggest.client_spec(col, getattr(col.db, 'tables', None) or {})
+        if spec is None:
+            entry.pop('suggest', None)
+        else:
+            entry['suggest'] = spec
     return entry
 
 

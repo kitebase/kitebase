@@ -23,7 +23,7 @@ import difflib
 import re
 from typing import Any, Dict, List, Optional, Set
 
-from kitebase import access, help_texts, media, presets, settings, state, trees
+from kitebase import access, help_texts, media, presets, settings, state, suggest, trees
 from kitebase.sections import get_section, sections
 
 # Only plain identifiers ('title') and dotted fields ('Publisher.name') are
@@ -115,6 +115,7 @@ def run_checks(app: Any) -> List[Dict[str, Any]]:
     issues.extend(access.diagnose(app))
     issues.extend(media.diagnose(app))
     issues.extend(state.diagnose(app))
+    issues.extend(suggest.diagnose(app))
     issues.extend(trees.diagnose(app))
     issues.extend(help_texts.diagnose(app))
     issues.extend(settings.diagnose(app, _descriptor_sections(pm)))
