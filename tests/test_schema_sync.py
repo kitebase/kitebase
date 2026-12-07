@@ -642,9 +642,13 @@ PG_URL = os.environ.get('KITEBASE_TEST_PG')
 
 @pytest.fixture(params=['sqlite', 'pg'])
 def db(request, tmp_path):
-    """An empty database on each engine; on Postgres a schema of its own."""
+    """An empty database on each engine, opened as the application opens it
+    (SQLite with its foreign keys enforced); on Postgres a schema of its own."""
     if request.param == 'sqlite':
-        yield make_engine(tmp_path)
+        from kitebase.store import tune_sqlite
+        eng = make_engine(tmp_path)
+        tune_sqlite(eng)
+        yield eng
         return
     if not PG_URL:
         pytest.skip('KITEBASE_TEST_PG not set')
@@ -880,3 +884,56 @@ def test_an_engine_the_sync_does_not_know_gets_no_constraint(tmp_path, monkeypat
     assert {c.target: c.verdict for c in diff.changes} == \
         {'book.author_id': REFUSED, 'book.editor_id': REFUSED}
     assert all('does not know' in c.reason for c in diff.changes)
+
+
+# ── Foreign keys enforced (SQLite as the application opens it) ─────────────────
+
+def _enforced_engine(tmp_path, ondelete):
+    from kitebase.store import tune_sqlite
+    eng = make_engine(tmp_path, 'fk.sqlite')
+    tune_sqlite(eng)
+    md = sa.MetaData()
+    sa.Table('author', md, sa.Column('id', sa.Integer, primary_key=True),
+             sa.Column('name', sa.String(30)))
+    sa.Table('book', md, sa.Column('id', sa.Integer, primary_key=True),
+             sa.Column('author_id', sa.Integer,
+                       sa.ForeignKey('author.id', ondelete=ondelete), nullable=False))
+    md.create_all(eng)
+    with eng.begin() as conn:
+        conn.execute(sa.text("INSERT INTO author (id, name) VALUES (1, 'Calvino')"))
+        conn.execute(sa.text("INSERT INTO book (id, author_id) VALUES (1, 1)"))
+    return eng
+
+
+def _author_rebuilt():
+    """The same schema, with a constraint on author: SQLite rebuilds the table."""
+    md = sa.MetaData()
+    sa.Table('author', md, sa.Column('id', sa.Integer, primary_key=True),
+             sa.Column('name', sa.String(30)), sa.UniqueConstraint('name', name='uq_author_name'))
+    sa.Table('book', md, sa.Column('id', sa.Integer, primary_key=True),
+             sa.Column('author_id', sa.Integer,
+                       sa.ForeignKey('author.id', ondelete='CASCADE'), nullable=False))
+    return md
+
+
+@pytest.mark.parametrize('ondelete', ['CASCADE', None])
+def test_rebuilding_a_referenced_table_keeps_the_rows_that_point_at_it(tmp_path, ondelete):
+    # Dropping the old copy of `author` is a DELETE of its rows: with the keys
+    # on, the books would go with it (CASCADE) or the drop would be refused.
+    eng = _enforced_engine(tmp_path, ondelete)
+    ddl = apply_diff(eng, diff_schema(eng, _author_rebuilt()), force=True)
+    assert any(s.startswith('DROP TABLE author') for s in ddl)
+    with eng.connect() as conn:
+        assert conn.execute(sa.text('SELECT count(*) FROM book')).scalar() == 1
+        assert conn.exec_driver_sql('PRAGMA foreign_keys').scalar() == 1
+
+
+def test_rows_pointing_at_nothing_are_reported_after_a_sync(tmp_path, caplog):
+    eng = _enforced_engine(tmp_path, 'CASCADE')
+    with eng.connect() as conn:
+        conn = conn.execution_options(isolation_level='AUTOCOMMIT')
+        conn.exec_driver_sql('PRAGMA foreign_keys=OFF')
+        conn.exec_driver_sql('INSERT INTO book (id, author_id) VALUES (2, 99)')
+        conn.exec_driver_sql('PRAGMA foreign_keys=ON')
+    apply_diff(eng, diff_schema(eng, _author_rebuilt()), force=True)
+    assert 'book -> author: 1' in caplog.text

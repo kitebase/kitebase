@@ -1186,13 +1186,20 @@ def plan_sql(engine: Engine, diff: SchemaDiff, force: bool = False) -> str:
 
 
 @contextmanager
-def _ddl_transaction(engine: Engine, caps: Capabilities) -> Iterator[Any]:
+def _ddl_transaction(engine: Engine, caps: Capabilities,
+                     violations: Optional[List[str]] = None) -> Iterator[Any]:
     """
     A connection whose statements all succeed or all roll back, where the
     engine allows it.  The SQLite driver opens a transaction only before data
     statements, so DDL would commit one statement at a time and a failure
     halfway would leave the table half changed: the transaction is opened by
     hand, on a connection the driver leaves alone.
+
+    On SQLite the foreign keys are off while the DDL runs, as SQLite asks for
+    a table rebuild: dropping the old copy of a table is a DELETE of its rows,
+    which with the keys on would cascade to the rows that point at it. Before
+    the commit `foreign_key_check` lists the rows left pointing at nothing,
+    into `violations`.
     """
     if caps.ddl_transaction != 'explicit':
         with engine.begin() as conn:
@@ -1200,13 +1207,30 @@ def _ddl_transaction(engine: Engine, caps: Capabilities) -> Iterator[Any]:
         return
     with engine.connect() as conn:
         conn = conn.execution_options(isolation_level='AUTOCOMMIT')
-        conn.exec_driver_sql('BEGIN')
+        # Only outside a transaction: inside one, SQLite ignores the pragma.
+        enforced = conn.exec_driver_sql('PRAGMA foreign_keys').scalar()
+        conn.exec_driver_sql('PRAGMA foreign_keys=OFF')
         try:
-            yield conn
-        except BaseException:
-            conn.exec_driver_sql('ROLLBACK')
-            raise
-        conn.exec_driver_sql('COMMIT')
+            conn.exec_driver_sql('BEGIN')
+            try:
+                yield conn
+                if violations is not None:
+                    violations.extend(_dangling(conn))
+            except BaseException:
+                conn.exec_driver_sql('ROLLBACK')
+                raise
+            conn.exec_driver_sql('COMMIT')
+        finally:
+            if enforced:
+                conn.exec_driver_sql('PRAGMA foreign_keys=ON')
+
+
+def _dangling(conn: Any) -> List[str]:
+    """The rows pointing at nothing, counted by table and target: `books -> authors: 3`."""
+    counts: Dict[Tuple[str, str], int] = {}
+    for table, _rowid, parent, _fk in conn.exec_driver_sql('PRAGMA foreign_key_check'):
+        counts[(table, parent)] = counts.get((table, parent), 0) + 1
+    return [f'{table} -> {parent}: {n}' for (table, parent), n in sorted(counts.items())]
 
 
 def apply_diff(engine: Engine, diff: SchemaDiff,
@@ -1236,8 +1260,9 @@ def apply_diff(engine: Engine, diff: SchemaDiff,
     if caps.ddl_transaction == 'none' and logger:
         logger.warning('schema sync: %s commits every DDL statement on its own, '
                        'a failure leaves the earlier ones applied', engine.dialect.name)
+    dangling: List[str] = []
     try:
-        with _ddl_transaction(engine, caps) as conn:
+        with _ddl_transaction(engine, caps, dangling) as conn:
             context = MigrationContext.configure(conn)
             op = Operations(context)
             _run(op, conn, engine, changes, reflect=True)
@@ -1251,6 +1276,11 @@ def apply_diff(engine: Engine, diff: SchemaDiff,
             logger.info('schema sync: %s — %s', change.target, change.description)
         for statement in ddl:
             logger.info('schema sync SQL: %s', statement)
+    if dangling:
+        # Rows the database accepted while it did not check: an update of one
+        # of them will be refused until its reference is mended.
+        (logger or logging.getLogger(__name__)).warning(
+            'schema sync: rows pointing at a row that does not exist (%s)', '; '.join(dangling))
     return ddl
 
 

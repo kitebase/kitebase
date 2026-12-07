@@ -27,6 +27,8 @@ def tune_sqlite(engine: Any) -> None:
       far faster on commit than the default FULL
     - busy_timeout: a writer waits for the lock instead of failing at once
       with "database is locked"
+    - foreign_keys=ON: a row pointing at nothing is refused, as on any other
+      database (SQLite leaves the keys unchecked unless asked)
 
     WAL makes the database three files (-wal and -shm beside it): copy it
     with `db-backup`, never with cp while the server runs.
@@ -42,6 +44,7 @@ def tune_sqlite(engine: Any) -> None:
         cursor.execute('PRAGMA journal_mode=WAL')
         cursor.execute('PRAGMA synchronous=NORMAL')
         cursor.execute('PRAGMA busy_timeout=5000')
+        cursor.execute('PRAGMA foreign_keys=ON')
         cursor.close()
 
 
