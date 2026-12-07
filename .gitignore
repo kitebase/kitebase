@@ -19,6 +19,8 @@ devtest/*.log
 devtest/config.*.yaml
 !devtest/config.pg.yaml
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 
 # Virtual environments and ide
 .venv

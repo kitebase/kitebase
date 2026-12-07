@@ -16,6 +16,35 @@ from kitebase.model_base import Base
 from kitebase.plugins import PluginsManager
 
 
+def tune_sqlite(engine: Any) -> None:
+    """
+    Set the pragmas a SQLite database needs to serve many users, on every
+    connection the engine opens; any other dialect is left alone.
+
+    - journal_mode=WAL: readers and the one writer never block each other
+      (persistent in the file; on a :memory: database it stays 'memory')
+    - synchronous=NORMAL: safe against a crash of the process, and with WAL
+      far faster on commit than the default FULL
+    - busy_timeout: a writer waits for the lock instead of failing at once
+      with "database is locked"
+
+    WAL makes the database three files (-wal and -shm beside it): copy it
+    with `db-backup`, never with cp while the server runs.
+    """
+    if engine.url.get_backend_name() != 'sqlite':
+        return
+
+    from sqlalchemy import event
+
+    @event.listens_for(engine, 'connect')
+    def _pragmas(dbapi_connection: Any, _record: Any) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute('PRAGMA journal_mode=WAL')
+        cursor.execute('PRAGMA synchronous=NORMAL')
+        cursor.execute('PRAGMA busy_timeout=5000')
+        cursor.close()
+
+
 class Store:
     """
     The database of a running application: the engine, the models generated
@@ -88,6 +117,7 @@ class Store:
         url = self._resolve_db_url(db_url)
         self._log_engine(db_url, url)
         engine = create_engine(url)
+        tune_sqlite(engine)
         # The tables created now are the ones a seed may fill (kitebase.seed):
         # a table that existed before, empty or not, is never seeded by itself.
         self.born_tables = []
