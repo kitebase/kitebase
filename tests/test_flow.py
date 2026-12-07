@@ -1152,7 +1152,8 @@ def stored_loan(app, request):
 
 def test_a_duplicate_asks_first_then_opens_the_draft(app, stored_loan):
     asked = send('duplicate', {'page': 'loan_tree', 'id': stored_loan})['data']
-    assert asked['action'] == 'endpoint' and asked['confirm'] == f'Duplicate #{stored_loan}?'
+    # The record is named as the person knows it, by its label, not by its key
+    assert asked['action'] == 'endpoint' and asked['confirm'] == 'Duplicate Dune?'
 
     assert send(asked['op'], asked['params'])['data']['action'] == 'open_form'
 

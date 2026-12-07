@@ -18,7 +18,8 @@ the column's default in the form, as on any new record:
   reference). `duplicate: true` on a column carries it over regardless,
   except the key.
 
-The person is asked first: "Duplicate #3?", or the options view when the
+The person is asked first: "Duplicate 2600123?", naming the record by its
+code or label (its key when it has neither), or the options view when the
 page has one, which is the question itself. `confirm: false` in the
 command's params opens the draft without asking.
 
@@ -136,6 +137,7 @@ def duplicate(data: Dict[str, Any]) -> Dict[str, Any]:
     if tree is None:
         raise NotFound(_f('No record {id}', id=record_id))
 
+    label = _label(page_id, source, record_id)
     if not data.get('$asked'):
         again = {'action': 'endpoint', 'op': 'duplicate',
                  'params': {'page': page_id, 'id': record_id, '$asked': True}}
@@ -143,13 +145,24 @@ def duplicate(data: Dict[str, Any]) -> Dict[str, Any]:
             return _ask_options(page_id, custom, source, again)
         if data.get('confirm', True):
             return {'status': 'success',
-                    'data': {**again, 'confirm': _f('Duplicate #{id}?', id=record_id)}}
+                    'data': {**again, 'confirm': _f('Duplicate {label}?', label=label)}}
 
     if custom:
         custom.fn(tree, {k: v for k, v in data.items() if k not in _CALL_KEYS}, source)
     return {'status': 'success', 'data': {
         'action': 'open_form', 'page': page_id, 'draft': tree,
-        'title': _f('Duplicate of #{id}', id=record_id)}}
+        'title': _f('Duplicate of {label}', label=label)}}
+
+
+def _label(page_id: str, source: Dict[str, Any], record_id: Any) -> str:
+    """How the person knows the record: its code, else its label, else #key."""
+    app = kitebase.utils.get_app()
+    info = app.tables[page_aggregate(app, page_id).model].search_info
+    for column in (info.get('code_field'), info.get('display_field')):
+        value = source['values'].get(column) if column else None
+        if value not in (None, ''):
+            return str(value)
+    return f'#{record_id}'
 
 
 # What reaches the endpoint besides the choices: the call, and the list's situation

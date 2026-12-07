@@ -26,6 +26,12 @@ register_translations('it', {
         '{table} «{name}»: non si può cancellare, è usato da {users}',
     'Query not defined':                'Query non definita',
 
+    # duplicate (kitebase.duplicate)
+    'Duplicate':                        'Duplica',
+    'Duplicate {label}?':               'Duplicare {label}?',
+    'Duplicate of {label}':             'Copia di {label}',
+    'No record {id}':                   'Nessun record {id}',
+
     # export
     'Export':                           'Esporta',
     '{n} rows':                         '{n} righe',
