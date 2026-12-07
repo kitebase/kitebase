@@ -1183,16 +1183,15 @@ class PluginsManager:
         Recursively resolve all ``$ref`` fields in obj.
 
         A dict containing ``$ref: "section.key"`` is replaced by the object
-        at that path in plugins.data.  Any sibling keys are merged on top
-        of the resolved value (allowing local overrides).
-
-        Relative refs (section.id) are qualified using the plugin_context
-        derived from $plugin metadata on the containing dict.
+        at that path in plugins.data, a dotted path from the root (views have
+        flat ids, with no level per plugin). Any sibling keys are merged on
+        top of the resolved value (allowing local overrides).
 
         Args:
             obj: Object to resolve (dict, list, or scalar)
             _seen: Internal set of already-visited ref paths (cycle detection)
-            plugin_context: Plugin namespace for relative $ref resolution
+            plugin_context: The plugin of the enclosing node, carried down the
+                walk (no ref is qualified by it)
 
         Returns:
             Object with all refs resolved
