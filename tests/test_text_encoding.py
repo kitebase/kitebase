@@ -6,6 +6,13 @@ where a label with an accent in a plugin's YAML would be read wrong. The
 library cannot rely on PYTHONUTF8 being set by whoever runs it, so the
 encoding is written at each call, and this test finds a call that lacks it:
 in the package, in its tests and in the commons, when they sit beside it.
+
+The type of the object is not known here, so a call is judged by its shape,
+which is pathlib's: read_text takes the encoding as its first positional
+argument, write_text as its second, after the data. A read_text with no
+positional argument, or a write_text with only the data, lacks it; any other
+shape either passes the encoding or is no Path (the DMS's own read_text(uuid)
+and write_text(uuid, body, expect)).
 """
 import ast
 from pathlib import Path
@@ -32,7 +39,13 @@ def _lacks_encoding(call: ast.Call) -> bool:
         mode = _mode(call)
         # a mode that is not a literal is not guessed: binary is the likely case
         return isinstance(mode, str) and 'b' not in mode
-    return isinstance(func, ast.Attribute) and func.attr in ('read_text', 'write_text')
+    if not isinstance(func, ast.Attribute):
+        return False
+    if func.attr == 'read_text':
+        return len(call.args) == 0
+    if func.attr == 'write_text':
+        return len(call.args) == 1
+    return False
 
 
 def _sources():
