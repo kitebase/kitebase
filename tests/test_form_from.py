@@ -71,6 +71,12 @@ PAGES = {
         'type': 'form', 'source': {'model': 'Note'}, 'form_from': 'kind_id.nothing',
         'layout': [{'name': 'title'}],
     }},
+    'bad_rows_change': {'content': {
+        'type': 'form', 'source': {'model': 'Kind'},
+        'layout': [{'name': 'name'},
+                   {'type': 'collection', 'id': 'notes', 'model': 'Note', 'fk': 'kind_id',
+                    'on_rows_change': {'endpoint': 'test_nobody_totals'}}],
+    }},
     'bad_on_new': {'content': {
         'type': 'form', 'source': {'model': 'Note'},
         'on_new': {'endpoint': 'test_nobody',
@@ -278,3 +284,7 @@ def test_check_accepts_the_good_pages(app):
 
     for page in ('note_form', 'note_special_form', 'note_proposed'):
         assert not {c for c in codes(app, page) if c.startswith(('form-from', 'on-new'))}
+
+
+def test_check_wants_the_endpoint_of_on_rows_change_registered(app):
+    assert 'rows-change-endpoint-unknown' in codes(app, 'bad_rows_change')

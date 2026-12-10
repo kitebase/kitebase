@@ -325,6 +325,15 @@ def _check_collection(app: Any, node: Dict[str, Any], path: str,
     if not isinstance(model, str) or not isinstance(fk, str):
         return          # a malformed node: pages.resolve_collections says so, loudly
 
+    on_rows = node.get('on_rows_change')
+    endpoint = on_rows.get('endpoint') if isinstance(on_rows, dict) else None
+    dispatcher = getattr(app, 'dispatcher', None)
+    if isinstance(endpoint, str) and dispatcher is not None and endpoint not in dispatcher.endpoints:
+        issues.append(make_issue(
+            'error', 'rows-change-endpoint-unknown', f'{path}.on_rows_change.endpoint',
+            f"endpoint '{endpoint}' is not registered: what the rows add up to "
+            f"could not be shown", plugin))
+
     table = app.tables.get(model)
     if table is None:
         issues.append(make_issue(
