@@ -228,6 +228,9 @@ def _select(app, session, model_name: str, conditions: List[Any],
     builder = DynamicQueryBuilder(session, app.models, covered=list(covered),
                                   value_transform=kitebase.media.query_transform(app))
     query_def: Dict[str, Any] = {'table': model_name, 'resolve': True}
+    computed = _computed_columns(app, model_name)
+    if computed:
+        query_def['select'] = ['*', *computed]
     if conditions:
         query_def['filters'] = {'conditions': conditions}
     if order_by:
@@ -235,6 +238,30 @@ def _select(app, session, model_name: str, conditions: List[Any],
     rows = builder.execute_query(query_def, result_format='records')
     kitebase.refsets.attach(app, session, app.tables.get(model_name), rows)
     return rows
+
+
+def _computed_columns(app, model_name: str) -> List[str]:
+    """
+    The virtual columns of a table that the query can compute: those whose
+    hybrid property has an SQL expression. A record read by the db port carries
+    its virtual columns (`serialize_model`); a tree carries them too, so the
+    same column reads the same in a list, a record and a form.
+    """
+    table = app.tables.get(model_name)
+    model = app.models.get(model_name)
+    if table is None or model is None:
+        return []
+    names = []
+    for col in table.effective_columns:
+        if not col.attributes.get('virtual'):
+            continue
+        for klass in model.__mro__:
+            found = klass.__dict__.get(col.name)
+            if found is not None:
+                if getattr(found, 'expr', None) is not None:
+                    names.append(col.name)
+                break
+    return names
 
 
 def _load_level(app, session, parent_model: str, collections: Dict[str, Collection],
