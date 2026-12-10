@@ -14,7 +14,7 @@ pages.*.content.columns[].tone.values: '*'
 pages.*.content.fields[]: [help, label, name, type, widget]
 pages.*.content.kanban: [folded, sum, within_filters]
 pages.*.content.kanban.within_filters: '*'
-pages.*.content.layout[]: [children, columns, count, fields, fk, height, icon, id, label, model, on_rows_change, opens, pages, sequence, type, view]
+pages.*.content.layout[]: [children, columns, count, endpoint, fields, fk, height, icon, id, label, model, on_rows_change, opens, pages, proposal, sequence, type, view]
 pages.*.content.layout[].children[]: [id, layout, type]
 pages.*.content.layout[].children[].layout[]: [count, endpoint, help, icon, label, opens, pass, type]
 pages.*.content.layout[].children[].layout[].opens: [fk, id, model, page, type, view]
