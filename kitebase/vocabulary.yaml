@@ -4,7 +4,7 @@
 menu_items.*: [action, confirm, doc, icon, label, op, order, panel, parent, target, url]
 menus.*: [doc, home_page, label]
 pages.*: [access, breadcrumb, confirm_on_leave, content, doc, help, help_compose, panels, title]
-pages.*.content: [actions, allow_views, card, columns, component, fields, kanban, layout, navigator, on_saved, phases, policy, preset, presets, props, rules, source, type]
+pages.*.content: [actions, allow_views, card, columns, component, fields, form_from, kanban, layout, navigator, on_new, on_saved, phases, policy, preset, presets, props, rules, source, type]
 pages.*.content.actions: [toolbar]
 pages.*.content.card: [details, image, ribbon, subtitle, title]
 pages.*.content.columns[]: [align, field, formatter, formatter_params, title, tone, width]
@@ -55,6 +55,10 @@ pages.*.content.navigator.commands[]: [endpoint, help, icon, id, key, label, par
 pages.*.content.navigator.commands[].params: '*'
 pages.*.content.navigator.commands[].when: [field, op, value]
 pages.*.content.navigator.commands[].when[]: [field, op, value]
+pages.*.content.on_new: [endpoint, layout]
+pages.*.content.on_new.layout[]: [columns, id, label, type]
+pages.*.content.on_new.layout[].columns[]: [fields, id]
+pages.*.content.on_new.layout[].columns[].fields[]: [choices, choices_endpoint, filler, foreign_key, help, label, lookup, name, on_change, readonly, required, transient, type, widget, width]
 pages.*.content.on_saved: [insert, update]
 pages.*.content.on_saved.insert: [action, op, panel, params]
 pages.*.content.on_saved.insert.params: '*'

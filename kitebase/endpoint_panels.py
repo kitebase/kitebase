@@ -4,7 +4,7 @@ from kitebase import access, settings
 from kitebase.endpoints import endpoint
 from kitebase.errors import Invalid, NotFound
 from kitebase.outbound import to_client
-from kitebase.pages import load_page, page_permissions, restrict_page
+from kitebase.pages import load_page, page_permissions, resolve_form, restrict_page
 # Note: context is set globally via kitebase.context.replace() before each call —
 # endpoint functions receive only (data).
 
@@ -31,7 +31,11 @@ def get_page(data: Dict[str, Any]) -> Dict[str, Any]:
            {table}_form  →  auto form descriptor for that table
 
     Parameters:
-        id: Page id (e.g. "book_list", "book_form", "Author_list")
+        id:     Page id (e.g. "book_list", "book_form", "Author_list")
+        record: the key of the record the form opens on, or
+        values: the values of one being created. With either, a form that
+                declares `form_from` answers with the form the record's type
+                names (`pages.resolve_form`), and the answer carries its `id`.
 
     Returns:
         { status, data: <resolved page descriptor>, code }
@@ -47,6 +51,13 @@ def get_page(data: Dict[str, Any]) -> Dict[str, Any]:
 
     for permission in page_permissions(app, page_id) or []:
         access.check(permission)
+    if data.get('record') is not None or data.get('values') is not None:
+        chosen = resolve_form(app, page_id, data.get('record'), data.get('values'))
+        if chosen != page_id:
+            page_id, page = chosen, load_page(app, chosen)
+            for permission in page_permissions(app, page_id) or []:
+                access.check(permission)
+        page['id'] = page_id
     restrict_page(app, page)
     settings.resolve_tokens(page)
 

@@ -172,6 +172,12 @@ def _walk(app: Any, obj: Any, path: str, plugin: Optional[str],
         if isinstance(obj.get('phases'), list):
             _check_phases(app, obj, path, plugin, issues)
 
+        if 'form_from' in obj:
+            _check_form_from(app, obj, path, plugin, issues)
+
+        if isinstance(obj.get('on_new'), dict):
+            _check_on_new(app, obj['on_new'], f'{path}.on_new', plugin, issues)
+
         for key, value in obj.items():
             if not isinstance(key, str):
                 # YAML 1.1 reads an unquoted on/off/yes/no as a boolean: `on:`
@@ -648,6 +654,56 @@ def _check_phases(app: Any, content: Dict[str, Any], path: str,
                 'warning', 'phase-node-unplaced', f'{path}.layout[{node_id}]',
                 f"'{node_id}' is in no phase, so it is never drawn: add it to "
                 f"the `nodes` of one", plugin))
+
+
+def _check_form_from(app: Any, content: Dict[str, Any], path: str,
+                     plugin: Optional[str], issues: List[Dict[str, Any]]) -> None:
+    """`form_from: type_id.form` starts from a foreign key of the form's table
+    and names a column of the table it points to: anything else could never
+    say which form a record opens on."""
+    from kitebase.pages import _foreign_table
+
+    model = (content.get('source') or {}).get('model')
+    field, _, column = str(content.get('form_from') or '').partition('.')
+    target = _foreign_table(app, model, field)
+    if target is None:
+        issues.append(make_issue(
+            'error', 'form-from-not-fk', f'{path}.form_from',
+            f"'{field}' is not a foreign key of {model}: form_from reads the "
+            f"form from the row a foreign key points to", plugin))
+        return
+    if not column or not any(c.name == column for c in app.tables[target].effective_columns):
+        issues.append(make_issue(
+            'error', 'form-from-column', f'{path}.form_from',
+            f"'{column}' is not a column of {target}, the table '{field}' "
+            f"points to", plugin))
+
+
+def _check_on_new(app: Any, on_new: Dict[str, Any], path: str,
+                  plugin: Optional[str], issues: List[Dict[str, Any]]) -> None:
+    """The step before a new record is a form of fields alone, and its
+    proposal must exist: the record could not be opened otherwise."""
+    endpoint = on_new.get('endpoint')
+    dispatcher = getattr(app, 'dispatcher', None)
+    if isinstance(endpoint, str) and dispatcher is not None and endpoint not in dispatcher.endpoints:
+        issues.append(make_issue(
+            'error', 'on-new-endpoint-unknown', f'{path}.endpoint',
+            f"endpoint '{endpoint}' is not registered: a new record could "
+            f"not be opened", plugin))
+    if _has_collection(on_new.get('layout')):
+        issues.append(make_issue(
+            'error', 'on-new-collection', f'{path}.layout',
+            "the step before a new record asks for fields: its rows belong "
+            "to the form", plugin))
+
+
+def _has_collection(obj: Any) -> bool:
+    if isinstance(obj, list):
+        return any(_has_collection(item) for item in obj)
+    if isinstance(obj, dict):
+        return obj.get('type') == 'collection' or any(
+            _has_collection(v) for k, v in obj.items() if isinstance(k, str) and not k.startswith('$'))
+    return False
 
 
 def _layout_fields(obj: Any, out: Set[str]) -> None:

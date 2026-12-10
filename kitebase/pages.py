@@ -547,6 +547,63 @@ def load_page(app: Any, page_id: str) -> Optional[Dict[str, Any]]:
     return _resolve(app, page_id)[0]
 
 
+def resolve_form(app: Any, page_id: str, record_id: Any = None,
+                 values: Optional[Dict[str, Any]] = None) -> str:
+    """
+    The page a record of this form opens on: the one its type names.
+
+    A form that declares `form_from: type_id.form` hands its records to the
+    form that the row its foreign key points to names in that column (a
+    ledger entry opens on the form of its entry type). An empty column, or no
+    type yet, keeps this form. The type is read from `values` when they carry
+    it, the form of a record being created, else from the stored record.
+
+    One step only: the form found is not resolved again, so the same record
+    opens on the same form from wherever it is opened.
+    """
+    page = load_page(app, page_id)
+    content = (page or {}).get('content')
+    if not isinstance(content, dict) or not content.get('form_from'):
+        return page_id
+    model = (content.get('source') or {}).get('model')
+    field, _, column = str(content['form_from']).partition('.')
+    target = _foreign_table(app, model, field)
+    if target is None or not column:
+        return page_id
+
+    with app.get_session() as session:
+        if values is not None and field in values:
+            key = values.get(field)
+        elif record_id is not None:
+            record = session.get(app.models[model], record_id)
+            key = getattr(record, field, None) if record is not None else None
+        else:
+            return page_id
+        if key is None:
+            return page_id
+        row = session.get(app.models[target], key)
+        chosen = getattr(row, column, None) if row is not None else None
+
+    if not chosen or chosen == page_id:
+        return page_id
+    if load_page(app, chosen) is None:
+        raise NotFound(f"{target} {key} opens on the form '{chosen}', which does not exist")
+    return chosen
+
+
+def _foreign_table(app: Any, model: Optional[str], field: str) -> Optional[str]:
+    """The table the foreign key `field` of `model` points to, or None."""
+    table = app.tables.get(model) if model else None
+    if table is None:
+        return None
+    for col in table.effective_columns:
+        if col.name == field:
+            fk = col.attributes.get('foreign_key') or {}
+            target = fk.get('table')
+            return target.name if target is not None else fk.get('target', '').partition('.')[0] or None
+    return None
+
+
 def page_aggregate(app: Any, page_id: str, _seen: frozenset = frozenset()) -> Aggregate:
     """Build the tree of tables a page allows to be written.
 

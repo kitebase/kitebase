@@ -55,7 +55,7 @@ from kitebase import access
 from kitebase.endpoints import CommandDispatcher
 from kitebase.i18n import _f
 from kitebase.outbound import to_client
-from kitebase.pages import load_page
+from kitebase.pages import load_page, resolve_form
 from kitebase.registry import Registry
 
 _log = logging.getLogger('kitebase')
@@ -371,6 +371,10 @@ class Proposal(Context):
     of the collection; `current`, the row under the cursor; `checked`, the
     rows ticked; `visible`, the rows the column filters leave, None when
     they leave all. None and empty when the proposal is a step between phases.
+
+    The proposal of a record being created (`on_new`) also sees `row`, the row
+    the list was on when "New" was given, to make a record like it; and it may
+    set `page` to the form the record goes on, which wins over `form_from`.
     """
 
     def __init__(self, table: str, tree: Dict[str, Any], answers: Dict[str, Any],
@@ -389,6 +393,8 @@ class Proposal(Context):
         self.checked: List[Any] = list(scope.get('checked') or [])
         visible = scope.get('visible')
         self.visible: Optional[List[Any]] = None if visible is None else list(visible)
+        self.row: Optional[Dict[str, Any]] = scope.get('row')
+        self.page: Optional[str] = None
 
     def chosen(self, collection: Optional[str] = None) -> List[Dict[str, Any]]:
         """
@@ -432,7 +438,10 @@ def propose(table: str, fn: Callable, data: Dict[str, Any]) -> Dict[str, Any]:
     refusal = _read_only(ctx, [fn])
     if refusal is not None:
         return refusal
-    result: Dict[str, Any] = {'status': 'success', 'data': ctx.patch(values, rows)}
+    patch = ctx.patch(values, rows)
+    if ctx.page:
+        patch['page'] = ctx.page
+    result: Dict[str, Any] = {'status': 'success', 'data': patch}
     flow = _flow(ctx)
     if flow:
         result['$flow'] = flow
@@ -460,9 +469,11 @@ def proposal(table: str):
 def run_form(page_id: str, tree: Dict[str, Any],
              answers: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
-    Write a new document through its form, without a client: each phase that
-    has a judge proposes on the tree, in order, and its patch is applied as the
-    client applies it; then `save_tree`, with the rules of the table.
+    Write a new document through its form, without a client: first what the
+    form does with a new record (the proposal of `on_new`, and the form the
+    record goes on), then each phase that has a judge proposes on the tree, in
+    order, and its patch is applied as the client applies it; then
+    `save_tree`, with the rules of the table.
 
     `tree` is the document as a form holds it, `{values, children: {cid:
     [{values}, ...]}}`, ids optional. `answers` answers every question up
@@ -485,7 +496,9 @@ def run_form(page_id: str, tree: Dict[str, Any],
     answers = dict(answers or {})
     infos: List[str] = []
     send = _sender()
-    refusal = _propose_all(page, doc, answers, seq, send, infos)
+    page_id, page, refusal = _on_new(page_id, page, doc, answers, seq, send, infos)
+    if refusal is None:
+        refusal = _propose_all(page, doc, answers, seq, send, infos)
     if refusal is not None:
         return refusal
 
@@ -520,7 +533,14 @@ def run_forms(page_id: str, trees: List[Dict[str, Any]],
                     'message': f'{name}: run_forms writes new documents'}
         seq = [0]
         doc = _with_ids(tree, seq)
-        refusal = _propose_all(page, doc, answers, seq, send, infos)
+        landed, form, refusal = _on_new(page_id, page, doc, answers, seq, send, infos)
+        if refusal is None and landed != page_id:
+            # One transaction writes through one page: documents that go on
+            # different forms are written by run_form, one at a time
+            refusal = {'status': 'error', 'code': 400,
+                       'message': f"goes on the form '{landed}', not '{page_id}'"}
+        if refusal is None:
+            refusal = _propose_all(form, doc, answers, seq, send, infos)
         if refusal is not None:
             refusal['message'] = f"{name}: {refusal.get('message')}"
             return refusal
@@ -550,16 +570,49 @@ def _propose_all(page: Dict[str, Any], doc: Dict[str, Any], answers: Dict[str, A
         endpoint = (phase.get('next') or {}).get('endpoint') if isinstance(phase, dict) else None
         if not endpoint:
             continue
-        res = send({'operation': endpoint, 'parameters': {'tree': doc, 'answers': answers}})
+        res = _propose_step(endpoint, doc, answers, seq, send, infos)
         if res.get('status') != 'success':
-            ask = (res.get('$flow') or {}).get('ask')
-            if ask:
-                # Nobody to ask: the caller learns which answer to add
-                res['message'] = _f("Unanswered '{name}': {text}", name=ask['key'], text=ask.get('text', ''))
             return res
-        apply_patch(doc, res.get('data') or {}, seq)
-        infos += (res.get('$flow') or {}).get('info') or []
     return None
+
+
+def _propose_step(endpoint: str, doc: Dict[str, Any], answers: Dict[str, Any],
+                  seq: List[int], send, infos: List[str]) -> Dict[str, Any]:
+    """One proposal on `doc`, its patch applied; the answer, a refusal as it came."""
+    res = send({'operation': endpoint, 'parameters': {'tree': doc, 'answers': answers}})
+    if res.get('status') != 'success':
+        ask = (res.get('$flow') or {}).get('ask')
+        if ask:
+            # Nobody to ask: the caller learns which answer to add
+            res['message'] = _f("Unanswered '{name}': {text}", name=ask['key'], text=ask.get('text', ''))
+        return res
+    apply_patch(doc, res.get('data') or {}, seq)
+    infos += (res.get('$flow') or {}).get('info') or []
+    return res
+
+
+def _on_new(page_id: str, page: Dict[str, Any], doc: Dict[str, Any], answers: Dict[str, Any],
+            seq: List[int], send, infos: List[str]):
+    """
+    What the form does with a record before it is shown: the proposal of
+    `on_new`, then the form the record goes on, the one the proposal names or
+    the one its type names (`form_from`). Returns (page id, page, refusal).
+    """
+    app = kitebase.utils.get_app()
+    endpoint = ((page.get('content') or {}).get('on_new') or {}).get('endpoint')
+    chosen = None
+    if endpoint:
+        res = _propose_step(endpoint, doc, answers, seq, send, infos)
+        if res.get('status') != 'success':
+            return page_id, page, res
+        chosen = (res.get('data') or {}).get('page')
+    chosen = chosen or resolve_form(app, page_id, values=doc['values'])
+    if chosen == page_id:
+        return page_id, page, None
+    other = load_page(app, chosen)
+    if other is None:
+        return page_id, page, {'status': 'error', 'code': 404, 'message': f"No page '{chosen}'"}
+    return chosen, other, None
 
 
 def _with_infos(result: Dict[str, Any], infos: List[str]) -> Dict[str, Any]:
