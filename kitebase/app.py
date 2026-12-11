@@ -288,6 +288,7 @@ class App:
                 search_fields: ['name'],     # columns a text search matches (ILIKE)
                 search_key: 'id',            # matched exactly: the code, else the key (optional)
                 code_field: 'code',          # the declared code column (optional)
+                order_by: ['code'],          # the order of the matches (optional)
                 mixins: [...],               # optional
                 indexes: [{name, columns}],  # compound indexes, optional
               }
@@ -354,6 +355,8 @@ class App:
                 table_dict['search_key'] = search['search_key']
             if search['code_field']:
                 table_dict['code_field'] = search['code_field']
+            if search['order_by']:
+                table_dict['order_by'] = search['order_by']
 
             result[name] = table_dict
         return result

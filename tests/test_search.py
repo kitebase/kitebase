@@ -63,7 +63,8 @@ def search_of(tmp_path, monkeypatch, columns, table_attrs=None, app_config=None)
 def test_convention_alone_makes_a_table_searchable(tmp_path, monkeypatch):
     """Nothing declared: the display field comes from the naming convention."""
     info = search_of(tmp_path, monkeypatch, [pk(), col('name')])
-    assert info == {'display_field': 'name', 'search_fields': ['name'], 'search_key': 'id', 'code_field': None}
+    assert info == {'display_field': 'name', 'search_fields': ['name'], 'search_key': 'id',
+                    'code_field': None, 'order_by': ['name']}
 
 
 def test_a_searchable_column_joins_the_pool(tmp_path, monkeypatch):
@@ -130,7 +131,8 @@ def test_a_composite_key_has_no_value_to_type(tmp_path, monkeypatch):
 def test_a_table_with_nothing_to_match_says_so(tmp_path, monkeypatch):
     """No convention match, nothing declared: searchable by key only."""
     info = search_of(tmp_path, monkeypatch, [pk(), col('note')])
-    assert info == {'display_field': None, 'search_fields': [], 'search_key': 'id', 'code_field': None}
+    assert info == {'display_field': None, 'search_fields': [], 'search_key': 'id',
+                    'code_field': None, 'order_by': []}
 
 
 def test_a_declared_code_is_the_key(tmp_path, monkeypatch):
@@ -154,6 +156,22 @@ def test_a_declared_code_survives_include_pk_false(tmp_path, monkeypatch):
 def test_a_code_field_must_be_a_column(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="code_field 'sigla'"):
         search_of(tmp_path, monkeypatch, [pk(), col('name')], {'code_field': 'sigla'})
+
+
+def test_a_declared_order_replaces_the_label(tmp_path, monkeypatch):
+    """A chart of accounts is chosen as it reads, by code; without a
+    declaration, by the label."""
+    info = search_of(tmp_path, monkeypatch, [pk(), col('code'), col('name')],
+                     {'code_field': 'code', 'order_by': ['code']})
+    assert info['order_by'] == ['code']
+    info = search_of(tmp_path, monkeypatch, [pk(), col('code'), col('name')],
+                     {'code_field': 'code'})
+    assert info['order_by'] == ['name']
+
+
+def test_a_declared_order_must_name_columns(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match=r"order_by \['rank'\]"):
+        search_of(tmp_path, monkeypatch, [pk(), col('name')], {'order_by': 'rank'})
 
 
 def test_the_convention_is_the_app_s_to_set(tmp_path, monkeypatch):

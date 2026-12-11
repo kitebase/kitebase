@@ -529,6 +529,7 @@ class DbTable:
           'search_fields': ['name'],      # columns matched with ILIKE
           'search_key': 'id',             # column matched exactly, or None
           'code_field': None,             # the declared code column, or None
+          'order_by': ['name'],           # the order the matches are offered in
         }
 
         The same answer serves the FK combobox, the quick search box and the
@@ -544,6 +545,11 @@ class DbTable:
         matched without regard to case, and otherwise its primary key. Never
         both: where a code exists, typing 3 means the code 3 and not the record
         numbered 3, which nobody sees.
+
+        The matches come in the order the table declares (`order_by: [code]`),
+        otherwise by the label: where the code is the structure, as in a chart of
+        accounts, it keeps each account by its group; where it only counts the
+        records, the label is what people look for.
 
         An explicit `search_fields` on the table replaces the display fields;
         the key and the `searchable` columns stay added. The key is dropped by
@@ -616,11 +622,25 @@ class DbTable:
         if not search_key and include_pk and len(pk_fields) == 1 and pk_fields[0] not in secrets:
             search_key = pk_fields[0]
 
+        order_by = self.attributes.get('order_by')
+        if order_by:
+            order_by = list(order_by) if isinstance(order_by, list) else [order_by]
+            wrong = [n for n in order_by if not is_real(n) or n in secrets]
+            if wrong:
+                raise ValueError(
+                    f"Table '{self.name}': order_by {wrong} must name its columns, "
+                    f"neither virtual nor secret")
+        elif display_field and is_real(display_field):
+            order_by = [display_field]
+        else:
+            order_by = []
+
         return {
             'display_field': display_field,
             'search_fields': fields,
             'search_key': search_key,
             'code_field': code_field or None,
+            'order_by': order_by,
         }
 
     def update(self, attributes: Dict[str, Any], plugin: Plugin) -> None:

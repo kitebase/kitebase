@@ -69,7 +69,8 @@ else:
         return frozenset()
 
     def search_info(db_table: Any) -> Dict[str, Any]:
-        return {'display_field': None, 'search_fields': [], 'search_key': None, 'code_field': None}
+        return {'display_field': None, 'search_fields': [], 'search_key': None, 'code_field': None,
+                'order_by': []}
 
     def _query_behaviors() -> List[Any]:
         return []
