@@ -3,6 +3,7 @@ A tree carries the virtual columns the query can compute, as a record read by
 the db port does: those whose hybrid property has an SQL expression.
 """
 import importlib.util
+import sys
 
 import pytest
 import yaml
@@ -65,6 +66,9 @@ def fresh_registry():
     yield
     Base.registry.dispose()
     Base.metadata.clear()
+    # Each test builds the plugin again, in a folder of its own
+    for name in [m for m in sys.modules if m == 'treevirt' or m.startswith('treevirt.')]:
+        del sys.modules[name]
 
 
 @pytest.fixture
@@ -112,3 +116,26 @@ def test_a_tree_carries_the_virtual_columns_with_an_expression(app):
     row = res['data']['children']['rows'][0]['values']
     assert row['double'] == 6
     assert 'python_only' not in row
+
+
+def test_a_tree_saved_with_the_virtual_columns_it_read_writes_the_rest(app):
+    """A form sends back its draft, the computed columns included: they are
+    not given to the row, which has nowhere to put them."""
+    res = CommandDispatcher().send({'operation': 'save_tree', 'parameters': {
+        'page': 'doc_form',
+        'root': {'id': 1, 'op': 'update', 'values': {}, 'children': {'rows': [
+            {'id': 1, 'op': 'update', 'values': {'qty': 4, 'double': 6, 'python_only': 1}},
+            {'id': -1, 'op': 'create', 'values': {'qty': 5, 'double': 0, 'python_only': 1}},
+        ]}},
+    }})
+    assert res['status'] == 'success', res
+
+    with app.get_session() as session:
+        rows = session.query(app.models['Row']).order_by('id').all()
+        assert [(r.qty, r.double) for r in rows] == [(4, 8), (5, 10)]
+
+
+def test_a_record_created_through_the_port_with_a_virtual_column_is_written(app):
+    res = CommandDispatcher().send({'operation': 'db', 'parameters': {
+        'table': 'Row', 'method': 'create', 'data': {'qty': 7, 'doc_id': 1, 'python_only': 1}}})
+    assert res['status'] == 'success', res

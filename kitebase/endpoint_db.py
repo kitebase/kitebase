@@ -14,6 +14,7 @@ from typing import Dict, Any
 from sqlalchemy import desc, asc
 from sqlalchemy import Date, DateTime, Integer, Time, inspect as sa_inspect
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.hybrid import hybrid_property
 import datetime
 
 
@@ -308,6 +309,18 @@ def typed_key(model_class) -> list:
     return list(table.primary_key.columns)
 
 
+def without_read_only(model_class, values: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    The values a row can take: a virtual column whose hybrid property has no
+    setter is computed by the server, and comes back with a record a client
+    read and sends again (a form saves its draft). The rules of the table see
+    it; the row is not given it.
+    """
+    read_only = {name for name, attr in sa_inspect(model_class).all_orm_descriptors.items()
+                 if isinstance(attr, hybrid_property) and attr.fset is None}
+    return {k: v for k, v in values.items() if k not in read_only}
+
+
 def refuse_duplicate_key(session, model_class, values: Dict[str, Any]) -> None:
     """Refuse a new row whose typed key is already taken, said on the key's fields.
 
@@ -443,7 +456,7 @@ def handle_create(app, model_class, params: Dict[str, Any], db_table=None) -> Di
         if refusal:
             return refusal
         require_columns(model_class, ctx.record)
-        new_record = model_class(**ctx.record)
+        new_record = model_class(**without_read_only(model_class, ctx.record))
 
         with app.get_session() as session:
             refuse_duplicate_key(session, model_class, ctx.record)

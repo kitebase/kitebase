@@ -65,6 +65,7 @@ from kitebase.access import AccessDenied
 from kitebase.errors import Conflict, Invalid, NotFound, Refusal
 from kitebase.endpoints import endpoint
 from kitebase.endpoint_db import (pk_field, write_values, coerce_value, require_columns,
+                                  without_read_only,
                                   refuse_duplicate_key, refuse_key_change, refuse_referenced,
                                   _table_label)
 from kitebase.i18n import _f
@@ -570,7 +571,7 @@ def _save_node(app, session, node_def, node: Dict[str, Any],
 
         require_columns(model_class, values)
         refuse_duplicate_key(session, model_class, values)
-        obj = model_class(**values)
+        obj = model_class(**without_read_only(model_class, values))
         session.add(obj)
         session.flush()                     # the key, without closing the transaction
         real_id = getattr(obj, pk)
@@ -605,7 +606,7 @@ def _save_node(app, session, node_def, node: Dict[str, Any],
             raise Invalid(
                 f"An update on '{node_def.model}' cannot move the row from {node_id} "
                 f"to {values[pk]!r}")
-        for key, value in values.items():
+        for key, value in without_read_only(model_class, values).items():
             if key != pk and hasattr(obj, key):
                 setattr(obj, key, value)
         session.flush()
