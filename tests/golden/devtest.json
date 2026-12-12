@@ -5,7 +5,6 @@
    "primary_key": true,
    "autoincrement": true,
    "label": "ID",
-   "doc": "The primary key for the table.",
    "$plugin": "common"
   },
   "ShortID": {
@@ -13,7 +12,6 @@
    "length": 32,
    "primary_key": true,
    "label": "ID",
-   "doc": "The primary key for the table.",
    "$plugin": "common"
   },
   "ShortStr": {
@@ -27,6 +25,7 @@
    "$plugin": "common"
   },
   "UuidStr": {
+   "doc": "A key nobody types, kept as text in the canonical 36-character form. It is minted on insert by the server (`$uuid`) unless the client brings its own, as offline devices do. Not editable, because a key that changes is a different record. Not SQLAlchemy's `UUID`: that is the native type, which takes uuid.UUID objects only, so every JSON string would need converting. A column that only cites such a key is not one: it neither mints nor is unique, so it declares its own shape.\n",
    "base": "String",
    "length": 36,
    "default": "$uuid",
@@ -36,6 +35,7 @@
    "$plugin": "common"
   },
   "UpperStr": {
+   "doc": "For identifiers whose alphabet is upper case anyway, tax and VAT numbers, ISO codes: the value is normalised on write, searches included, so the code around them never has to convert.\n",
    "base": "ShortStr",
    "case": "upper",
    "$plugin": "common"
@@ -46,11 +46,13 @@
    "$plugin": "common"
   },
   "ShortSet": {
+   "doc": "A set of short codes from a vocabulary: a list in Python and on the wire, \",C,S,\" in the database (the core's CodeSet). Room for a few dozen codes; the column names where they come from with `choices_endpoint`.\n",
    "base": "CodeSet",
    "length": 255,
    "$plugin": "common"
   },
   "Description": {
+   "doc": "Not nullable by its own definition: the type of what a record cannot be without. Say `Description` and the column is required without saying so.\n",
    "base": "String",
    "nullable": false,
    "$plugin": "common"
@@ -61,6 +63,7 @@
    "$plugin": "common"
   },
   "Password": {
+   "doc": "Never leaves the server, and is hashed on the way in. Empty on write means \"unchanged\": the client has no way of echoing back what it cannot read. The rules a new password must pass (common/validators.py) are set in the application's config.yaml under `password_policy:`.\n",
    "base": "String",
    "nullable": false,
    "widget": "password",
@@ -78,6 +81,7 @@
    "$plugin": "common"
   },
   "Image": {
+   "doc": "A picture the row refers to. The column stores `root:path`, the bytes stay in the root; the core reads `media:` and the column names its `root:` among those of config.yaml (kitebase.media).\n",
    "base": "String",
    "length": 255,
    "media": "image",
@@ -94,6 +98,7 @@
    "$plugin": "common"
   },
   "File": {
+   "doc": "A file the row refers to, stored as Image is. Which files it takes is the column's to say: `accept: [pdf]`.\n",
    "base": "String",
    "length": 255,
    "media": "file",
@@ -102,6 +107,7 @@
    "$plugin": "common"
   },
   "Files": {
+   "doc": "A folder of files, found on disk: computed from the record, never stored, so its root needs a layout of the record alone (by_record).\n",
    "base": "String",
    "media": "files",
    "virtual": true,
@@ -153,10 +159,26 @@
    "$plugin": "common"
   },
   "Money": {
+   "doc": "An amount: a total, a line of an entry, the value of a stock movement. Thirteen whole digits, for the year-end totals in a currency of small units; fifteen in all, what a number of the client keeps exact. A unit price or a rate wants more decimals and a type of its own; a line total is rounded to Money, so the rounding shows on the line and not in the sums.\n",
    "base": "Numeric",
    "widget": "currency",
-   "precision": 10,
+   "precision": 15,
    "scale": 2,
+   "$plugin": "common"
+  },
+  "UnitPrice": {
+   "doc": "A price or a cost for one unit: a screw at 0.0035, an average cost of the stock. Never a total: quantity times price is rounded to Money on the line.\n",
+   "base": "Numeric",
+   "widget": "currency",
+   "precision": 15,
+   "scale": 6,
+   "$plugin": "common"
+  },
+  "ExchangeRate": {
+   "doc": "How many units of one currency a unit of another is worth, as the central banks publish it (1 EUR = 1.0856 USD, = 163.45 JPY).\n",
+   "base": "Numeric",
+   "precision": 15,
+   "scale": 6,
    "$plugin": "common"
   },
   "Percent": {
@@ -173,6 +195,7 @@
    "$plugin": "common"
   },
   "Sequence": {
+   "doc": "The place of a row among its siblings, the order a reader gave them by hand: a collection that declares it renumbers it 1, 2, 3 when it saves. A number of service, not of the domain: it changes as rows move, so it is hidden (generated forms and lists leave it out) and nobody queries it. A line number to quote outside is another column, one that never moves.\n",
    "base": "Integer",
    "label": "Sequence",
    "default": 0,
@@ -183,6 +206,7 @@
   },
   "TimeStamp": {
    "label": "Timestamp",
+   "doc": "When a row appeared and when it was last touched. Two columns nobody wants to declare and everybody wants to have: the first question asked of any record that looks wrong.\n",
    "columns": [
     {
      "name": "created_at",
@@ -212,6 +236,7 @@
   },
   "Address": {
    "label": "Address",
+   "doc": "Five columns that always travel together, declared once: every table that has an address has the same one, and widening it here reaches them all. `prefix:` lets a single table carry two of them, home_city and work_city.\n",
    "columns": [
     {
      "name": "address",
@@ -243,6 +268,7 @@
   },
   "Archivable": {
    "label": "Archivable",
+   "doc": "Retiring a row instead of deleting it: the history that points at it stays readable. More than a column: the Python class of the same name is a query behaviour, registered once at startup, so every table carrying the mixin hides its archived rows without a single view asking for it.\n",
    "columns": [
     {
      "name": "active",
@@ -258,6 +284,7 @@
   },
   "Credentials": {
    "label": "Authentication Credentials",
+   "doc": "What makes a table able to log in. Kept as one unit because authentication reads all of it: the application points its `authentication` config at any table carrying this, and system users and application users can be separate tables without either growing its own idea of what a login is.\n",
    "columns": [
     {
      "name": "username",
