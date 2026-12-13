@@ -2244,6 +2244,261 @@
    "$plugin": "library"
   }
  },
+ "roles": {
+  "website.visitor": {
+   "label": "Site visitor",
+   "client": false,
+   "grants": [
+    {
+     "Book.read": {
+      "where": {
+       "language": "en"
+      }
+     }
+    }
+   ],
+   "$plugin": "website"
+  },
+  "$plugin": "website",
+  "dms.user": {
+   "label": "Documents",
+   "grants": [
+    "Container.label",
+    {
+     "Container.read": {
+      "where": {
+       "restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.read": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.create": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.update": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.delete": {
+      "where": {
+       "container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTag.read": {
+      "where": {
+       "documents.container.restricted": false
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTag.read": {
+      "where": {
+       "proposed": true
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Container.read": {
+      "where": {
+       "readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.read": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.create": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.update": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "Document.delete": {
+      "where": {
+       "container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTag.read": {
+      "where": {
+       "documents.container.readers.user_id": "$ctx.id"
+      }
+     },
+     "$plugin": "dms"
+    },
+    "DocumentType.read",
+    "DocumentTypeField.read"
+   ],
+   "$plugin": "dms"
+  },
+  "dms.manager": {
+   "label": "Documents manager",
+   "implies": [
+    "dms.user"
+   ],
+   "grants": [
+    {
+     "Container": [
+      "create",
+      "update"
+     ],
+     "$plugin": "dms"
+    },
+    {
+     "DocumentType": [
+      "create",
+      "update",
+      "delete"
+     ],
+     "$plugin": "dms"
+    },
+    {
+     "DocumentTypeField": [
+      "create",
+      "update",
+      "delete"
+     ],
+     "$plugin": "dms"
+    },
+    "dms.reindex",
+    "dms.share",
+    "dms.collect"
+   ],
+   "$plugin": "dms"
+  },
+  "acquisitions.buyer": {
+   "label": "Buyer",
+   "grants": [
+    "PurchaseOrder.*",
+    "PurchaseOrderLine.*",
+    "Receipt.*",
+    "ReceiptLine.*",
+    "Book.read",
+    "Publisher.read",
+    "PaymentMethod.read",
+    "*.label"
+   ],
+   "$plugin": "acquisitions"
+  },
+  "library.catalog": {
+   "label": "Cataloguer",
+   "grants": [
+    "Book.*",
+    "Author.*",
+    "Publisher.*",
+    "Genre.*",
+    "BookAuthor.*",
+    "BookTag.*",
+    "Review.read",
+    "*.label"
+   ],
+   "$plugin": "library"
+  },
+  "library.desk": {
+   "label": "Loans desk",
+   "grants": [
+    {
+     "Loan": [
+      "read",
+      "create"
+     ],
+     "$plugin": "library"
+    },
+    {
+     "Loan.update": {
+      "where": {
+       "returned_at": [
+        "is null"
+       ]
+      }
+     },
+     "$plugin": "library"
+    },
+    {
+     "Loan.delete": {
+      "where": {
+       "returned_at": [
+        "is null"
+       ]
+      }
+     },
+     "$plugin": "library"
+    },
+    "LibraryUser.*",
+    "Book.read",
+    "Review.read",
+    "*.label"
+   ],
+   "$plugin": "library"
+  },
+  "library.librarian": {
+   "label": "Librarian",
+   "implies": [
+    "library.catalog",
+    "library.desk"
+   ],
+   "grants": [
+    "Loan.*",
+    "Review.*",
+    "playground.demos",
+    "User.*",
+    "acl.read"
+   ],
+   "$plugin": "library"
+  },
+  "library.stats": {
+   "label": "Statistics",
+   "grants": [
+    "Loan.read",
+    "library.loan_stats",
+    "*.label",
+    "-LibraryUser.label"
+   ],
+   "$plugin": "library"
+  }
+ },
  "menus": {
   "main": {
    "label": "DevTest",
@@ -7411,247 +7666,6 @@
    "$plugin": "jobs"
   },
   "$plugin": "jobs"
- },
- "roles": {
-  "dms.user": {
-   "label": "Documents",
-   "grants": [
-    "Container.label",
-    {
-     "Container.read": {
-      "where": {
-       "restricted": false
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.read": {
-      "where": {
-       "container.restricted": false
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.create": {
-      "where": {
-       "container.restricted": false
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.update": {
-      "where": {
-       "container.restricted": false
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.delete": {
-      "where": {
-       "container.restricted": false
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "DocumentTag.read": {
-      "where": {
-       "documents.container.restricted": false
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "DocumentTag.read": {
-      "where": {
-       "proposed": true
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Container.read": {
-      "where": {
-       "readers.user_id": "$ctx.id"
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.read": {
-      "where": {
-       "container.readers.user_id": "$ctx.id"
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.create": {
-      "where": {
-       "container.readers.user_id": "$ctx.id"
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.update": {
-      "where": {
-       "container.readers.user_id": "$ctx.id"
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "Document.delete": {
-      "where": {
-       "container.readers.user_id": "$ctx.id"
-      }
-     },
-     "$plugin": "dms"
-    },
-    {
-     "DocumentTag.read": {
-      "where": {
-       "documents.container.readers.user_id": "$ctx.id"
-      }
-     },
-     "$plugin": "dms"
-    },
-    "DocumentType.read",
-    "DocumentTypeField.read"
-   ],
-   "$plugin": "dms"
-  },
-  "dms.manager": {
-   "label": "Documents manager",
-   "implies": [
-    "dms.user"
-   ],
-   "grants": [
-    {
-     "Container": [
-      "create",
-      "update"
-     ],
-     "$plugin": "dms"
-    },
-    {
-     "DocumentType": [
-      "create",
-      "update",
-      "delete"
-     ],
-     "$plugin": "dms"
-    },
-    {
-     "DocumentTypeField": [
-      "create",
-      "update",
-      "delete"
-     ],
-     "$plugin": "dms"
-    },
-    "dms.reindex",
-    "dms.share",
-    "dms.collect"
-   ],
-   "$plugin": "dms"
-  },
-  "$plugin": "dms",
-  "acquisitions.buyer": {
-   "label": "Buyer",
-   "grants": [
-    "PurchaseOrder.*",
-    "PurchaseOrderLine.*",
-    "Receipt.*",
-    "ReceiptLine.*",
-    "Book.read",
-    "Publisher.read",
-    "PaymentMethod.read",
-    "*.label"
-   ],
-   "$plugin": "acquisitions"
-  },
-  "library.catalog": {
-   "label": "Cataloguer",
-   "grants": [
-    "Book.*",
-    "Author.*",
-    "Publisher.*",
-    "Genre.*",
-    "BookAuthor.*",
-    "BookTag.*",
-    "Review.read",
-    "*.label"
-   ],
-   "$plugin": "library"
-  },
-  "library.desk": {
-   "label": "Loans desk",
-   "grants": [
-    {
-     "Loan": [
-      "read",
-      "create"
-     ],
-     "$plugin": "library"
-    },
-    {
-     "Loan.update": {
-      "where": {
-       "returned_at": [
-        "is null"
-       ]
-      }
-     },
-     "$plugin": "library"
-    },
-    {
-     "Loan.delete": {
-      "where": {
-       "returned_at": [
-        "is null"
-       ]
-      }
-     },
-     "$plugin": "library"
-    },
-    "LibraryUser.*",
-    "Book.read",
-    "Review.read",
-    "*.label"
-   ],
-   "$plugin": "library"
-  },
-  "library.librarian": {
-   "label": "Librarian",
-   "implies": [
-    "library.catalog",
-    "library.desk"
-   ],
-   "grants": [
-    "Loan.*",
-    "Review.*",
-    "playground.demos",
-    "User.*",
-    "acl.read"
-   ],
-   "$plugin": "library"
-  },
-  "library.stats": {
-   "label": "Statistics",
-   "grants": [
-    "Loan.read",
-    "library.loan_stats",
-    "*.label",
-    "-LibraryUser.label"
-   ],
-   "$plugin": "library"
-  }
  },
  "smtp": {
   "timeout": 30,

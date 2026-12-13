@@ -465,6 +465,12 @@ def test_check_names_a_page_a_role_opens_and_cannot_read(app):
     assert "'library.archive'" in found['pages.loan_list']
 
 
+def test_check_leaves_out_a_role_that_does_not_use_the_client(app, monkeypatch):
+    roles = app.plugins.data['roles']
+    monkeypatch.setitem(roles, 'library.archive', {**roles['library.archive'], 'client': False})
+    assert acl_issues(app, 'acl-page-unreadable') == {}
+
+
 def test_check_judges_a_page_as_the_role_receives_it(app):
     # library.archive opens loan_detail without Book.read: get_page takes the
     # panel on Book out, so nothing of the page answers 403
