@@ -1,0 +1,57 @@
+title: Events
+
+content:
+  - type: section
+    content:
+      - type: richtext
+        text: |
+          # Events
+          Readings, workshops and evenings in the rooms of the library.
+
+  - type: section
+    width: wide
+    content:
+      - type: carousel
+        per_view: three
+        items:
+          - content: [{type: card, image: "https://picsum.photos/seed/e1/800/500", title: Poetry night, text: First Friday of the month.}]
+          - content: [{type: card, image: "https://picsum.photos/seed/e2/800/500", title: Children's hour, text: Saturday morning stories.}]
+          - content: [{type: card, image: "https://picsum.photos/seed/e3/800/500", title: Book swap, text: "Bring one, take one."}]
+          - content: [{type: card, image: "https://picsum.photos/seed/e4/800/500", title: Author talk, text: A local writer and a new novel.}]
+          - content: [{type: card, image: "https://picsum.photos/seed/e5/800/500", title: Film club, text: "A film from a book, then a chat."}]
+
+  - type: section
+    tone: muted
+    content:
+      - type: tabs
+        style: pills
+        items:
+          - label: This month
+            text: |
+              - **Fri 4** Poetry night
+              - **Sat 12** Children's hour
+          - label: Next month
+            text: The programme comes out at the end of this month.
+          - label: Past
+            content:
+              - type: video
+                video: aqz-KE-bpKQ
+                title: The film club, an evening
+                poster: https://picsum.photos/seed/filmclub/1280/720
+
+  - type: section
+    width: wide
+    content:
+      - type: richtext
+        text: "## Photos"
+      - type: gallery
+        columns: 4
+        images:
+          - {src: "https://picsum.photos/seed/p1/1400/1000", alt: Readers in the garden, caption: Readers in the garden}
+          - {src: "https://picsum.photos/seed/p2/1400/1000", alt: The poetry night, caption: The poetry night}
+          - {src: "https://picsum.photos/seed/p3/1400/1000", alt: The book swap table}
+          - {src: "https://picsum.photos/seed/p4/1400/1000", alt: The children's corner, caption: The children's corner}
+          - {src: "https://picsum.photos/seed/p5/1400/1000", alt: The new shelves}
+          - {src: "https://picsum.photos/seed/p6/1400/1000", alt: The film club, caption: The film club}
+          - {src: "https://picsum.photos/seed/p7/1400/1000", alt: The reading room}
+          - {src: "https://picsum.photos/seed/p8/1400/1000", alt: The entrance}
