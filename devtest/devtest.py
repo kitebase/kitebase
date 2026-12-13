@@ -267,9 +267,15 @@ def main():
 if __name__ == "__main__":
     from kitebase.cli import DB_COMMANDS, make_parser, run_cli
 
-    args = make_parser().parse_args()
+    parser = make_parser()
+    parser.commands.add_parser('website-css', help="compile the site's CSS (commons website)")
+    args = parser.parse_args()
 
-    if args.command in DB_COMMANDS:
+    if args.command == 'website-css':
+        app = setup_schema()            # loads the plugins, website among them
+        from website.css import build_css  # type: ignore
+        print(build_css(app))
+    elif args.command in DB_COMMANDS:
         # These look at the database as it actually is: no create_all, no
         # startup check — reporting the difference is the whole point.
         app, plugins = setup()

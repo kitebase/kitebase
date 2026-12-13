@@ -1,0 +1,12 @@
+# The site of devtest (commons website): what the frame shows on every page.
+title: Town library
+theme: default
+lang: en
+footer: Town library, a kitebase demo
+nav:
+  - {label: Home, href: /}
+  - {label: About, href: /about}
+  - label: Themes
+    children:
+      - {label: Default, href: /}
+      - {label: Dusk, href: /dusk}

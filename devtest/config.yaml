@@ -15,7 +15,7 @@ author: "Claudio Driussi"
 # What devtest adds to them is in its own plugins (devtypes, libapp/library).
 plugins:
   - path: ../../commons/plugins
-    include: [common, users, acl, settings, tags, tables, smtp, concurrency, jobs, dms]
+    include: [common, users, acl, settings, tags, tables, smtp, concurrency, jobs, dms, website]
   - plugins
   - plugins/libapp
 
@@ -95,6 +95,12 @@ client:
   #   font: "Georgia, serif"
   #   accent: "#0f766e"
   #   danger: "#b91c1c"
+
+# The site (commons website): its pages under /site, the client owning "/".
+# The folder `site/` holds site.yaml, pages/, particles/ and assets/; the CSS is
+# compiled with `python devtest.py website-css`.
+website:
+  base: /site
 
 # DataView pagination defaults
 # page_size: rows loaded per page (overridable per-view via source.limit in YAML)

@@ -1,0 +1,4 @@
+# The home page with another theme: it extends index and changes two keys.
+extends: index
+title: Town library at dusk
+theme: dusk

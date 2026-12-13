@@ -1,0 +1,23 @@
+title: About the library
+
+content:
+  - type: hero
+    title: About
+    subtitle: Open to everyone, six days a week.
+    tone: brand
+    align: left
+    height: 320
+
+  - type: section
+    content:
+      - type: richtext
+        text: |
+          ## Opening hours
+          Monday to Saturday, 9:00 to 19:00. The reading room stays open
+          until 22:00 on Thursdays.
+
+          - Loans and returns at the desk
+          - Free wifi in every room
+          - Events in the courtyard in summer
+
+  - include: cta

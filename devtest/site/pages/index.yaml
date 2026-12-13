@@ -1,0 +1,63 @@
+title: Town library
+
+content:
+  - type: hero
+    title: Town library
+    subtitle: Books, rooms and events, a few steps from the square.
+    image: https://picsum.photos/seed/library/1600/700
+    height: 460
+    cta:
+      label: About us
+      href: /about
+
+  - type: section
+    content:
+      - type: richtext
+        prose: lead
+        align: center
+        text: |
+          Pages written as widgets in YAML, rendered by the server and dressed
+          by the theme's tokens.
+
+  - type: section
+    tone: muted
+    content:
+      - type: richtext
+        align: center
+        text: |
+          ## A tree of widgets
+          A band holds other widgets: this text sits in a section with the
+          **muted** tone, a name the theme gives a colour to.
+
+  - type: section
+    width: wide
+    image: https://picsum.photos/seed/reading/1600/900
+    parallax: true
+    space: airy
+    content:
+      - type: section
+        tone: surface
+        space: compact
+        content:
+          - type: richtext
+            align: center
+            text: |
+              ## Over a pinned image
+              The background stays still while the page scrolls.
+
+  - type: section
+    content:
+      - type: richtext
+        align: center
+        text: |
+          The same page with another theme: [dusk](/dusk).
+
+  - include: cta
+    with:
+      tone: accent
+
+  - type: section
+    disabled: true
+    content:
+      - type: richtext
+        text: A parked alternative, removed before it is validated.

@@ -1,0 +1,9 @@
+# A band reused with `include: cta`; the page's `with:` merges over it.
+type: section
+tone: primary
+content:
+  - type: richtext
+    align: center
+    text: |
+      ## Come and visit
+      The same band, written once and included where it is needed.
