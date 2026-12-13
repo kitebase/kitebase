@@ -46,6 +46,57 @@ content:
               The background stays still while the page scrolls.
 
   - type: section
+    width: wide
+    content:
+      - type: bento
+        columns: 4
+        items:
+          - span: 2
+            rows: 2
+            content:
+              - type: backdrop
+                image: https://picsum.photos/seed/shelves/900/900
+                parallax: true
+                padding: airy
+                content:
+                  - type: card
+                    elevation: floating
+                    icon: chat
+                    title: Reading groups
+                    text: Every Thursday evening, a book and a conversation.
+                    href: /about
+          - span: 2
+            content:
+              - type: card
+                image: https://picsum.photos/seed/rooms/800/500
+                title: Study rooms
+                text: Quiet rooms to book by the hour, with **wifi** and sockets.
+          - content:
+              - {type: card, icon: bolt, tone: primary, title: Fast loans, text: Borrow at the self-service desk.}
+          - content:
+              - type: cite
+                text: The only thing you absolutely have to know is the location of the library.
+                author: A regular
+
+  - type: section
+    tone: muted
+    content:
+      - type: panel
+        padding: airy
+        content:
+          - type: richtext
+            text: "## Questions"
+          - type: accordion
+            exclusive: true
+            tone: none
+            items:
+              - {title: "When is the library open?", text: "Monday to Saturday, **9 to 19**.", open: true}
+              - {title: "Do I need a card?", text: "Only to borrow: reading in the rooms is free."}
+              - title: "Where are you?"
+                content:
+                  - {type: image, src: "https://picsum.photos/seed/square/1000/500", alt: The square, caption: A few steps from the square., ratio: wide}
+
+  - type: section
     content:
       - type: richtext
         align: center

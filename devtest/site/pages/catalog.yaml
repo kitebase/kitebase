@@ -1,0 +1,12 @@
+title: Widget catalog
+
+content:
+  - type: section
+    width: wide
+    content:
+      - type: richtext
+        text: |
+          # Widget catalog
+          Built from the schemas: what each widget is, its properties and its
+          example, rendered live.
+      - type: catalog
