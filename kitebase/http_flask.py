@@ -7,6 +7,7 @@ See kitebase.http_common for what the two adapters have in common.
 from typing import Any, Callable, Dict, Optional
 
 import kitebase.context
+from kitebase import web
 from kitebase.endpoints import FileResult
 from kitebase.http_common import (
     _prefixes, file_headers, get_app_info, handle_download, handle_generic_endpoint,
@@ -195,7 +196,27 @@ def register_flask(target, kitebase_app, plugins, secret_key: str, *,
         return Response(media_chunks(answer.path), status=200, headers=headers,
                         mimetype=answer.headers['Content-Type'], direct_passthrough=True)
 
+    for base, route in web.mounted(config):
+        _mount_web(target, kitebase_app, base, route)
+
     return auth
+
+
+def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute') -> None:
+    """The pages of one web route (kitebase.web), under its base."""
+    from flask import Response, redirect, request
+
+    def page(path: str = '') -> Response:
+        r = web.answer(kitebase_app, route, path, request.args.to_dict())
+        return Response(r.body, status=r.status, content_type=r.content_type,
+                        headers=r.headers or None)
+
+    name = f'kitebase_web_{route.name}'
+    if base:
+        target.add_url_rule(base, f'{name}_base', lambda: redirect(f'{base}/'),
+                            strict_slashes=True)
+    target.add_url_rule(f'{base}/', f'{name}_root', page)
+    target.add_url_rule(f'{base}/<path:path>', name, page)
 
 
 # ── The compiled client ──────────────────────────────────────────────────────

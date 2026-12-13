@@ -6,6 +6,7 @@ See kitebase.http_common for what the two adapters have in common.
 
 from typing import Any, Callable, Dict, Optional, Tuple
 
+from kitebase import web
 from kitebase.endpoints import FileResult
 from kitebase.http_common import (
     _prefixes, file_headers, get_app_info, handle_download, handle_generic_endpoint,
@@ -206,7 +207,33 @@ def register_fastapi(target, kitebase_app, plugins, secret_key: str, *,
         return StreamingResponse(media_chunks(answer.path), headers=headers,
                                  media_type=answer.headers['Content-Type'])
 
+    for base, route in web.mounted(config):
+        _mount_web(target, kitebase_app, base, route)
+
     return auth
+
+
+def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute') -> None:
+    """The pages of one web route (kitebase.web), under its base."""
+    from fastapi import Request, Response
+    from fastapi.responses import RedirectResponse
+
+    def page(request: Request, path: str = '') -> Response:
+        r = web.answer(kitebase_app, route, path, dict(request.query_params))
+        return Response(content=r.body, status_code=r.status, media_type=r.content_type,
+                        headers=r.headers or None)
+
+    def root(request: Request) -> Response:
+        return page(request)
+
+    name = f'kitebase_web_{route.name}'
+    if base:
+        target.add_api_route(base, lambda: RedirectResponse(f'{base}/'), methods=['GET'],
+                             include_in_schema=False, name=f'{name}_base')
+    target.add_api_route(f'{base}/', root, methods=['GET'], include_in_schema=False,
+                         name=f'{name}_root')
+    target.add_api_route(f'{base}/{{path:path}}', page, methods=['GET'],
+                         include_in_schema=False, name=name)
 
 
 def serve_client_fastapi(target, app_dir, config: Dict[str, Any]) -> bool:

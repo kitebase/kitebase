@@ -1,0 +1,100 @@
+"""The web routes on both frameworks: a plugin's pages under the base config names.
+
+What is proven is the translation, the same on Flask and on FastAPI: the path
+under the base reaches the handler, the reply comes back with its status and
+type, the base without a slash redirects, a NotFound is a 404 page and a
+failure a 500 page. A base the configuration does not give mounts nothing.
+"""
+from types import SimpleNamespace
+
+import pytest
+
+import kitebase.server_utils as srv
+from kitebase import web
+from kitebase.endpoints import CommandDispatcher, _ENDPOINTS
+from kitebase.errors import NotFound
+
+SECRET = 'test-secret-key-long-enough-for-hs256'
+
+
+def handle(app, request):
+    if request.path == 'missing':
+        raise NotFound('No page missing')
+    if request.path == 'broken':
+        raise RuntimeError('boom')
+    if request.path == 'style.css':
+        return web.WebReply(b'body{}', content_type='text/css')
+    return web.WebReply(f'<p>{request.path or "index"} {request.query.get("q", "")}</p>')
+
+
+@pytest.fixture(autouse=True)
+def route():
+    saved = web._ROUTES.snapshot()
+    web.register_web('pages', handle, base=lambda config: (config.get('pages') or {}).get('base'))
+    yield
+    web._ROUTES.restore(saved)
+
+
+def client(framework, config):
+    app = SimpleNamespace(dispatcher=CommandDispatcher(), media=None)
+    app.dispatcher.endpoints = dict(_ENDPOINTS)
+    config = {'api': {'prefix': 'kitebase'}, **config}
+    if framework == 'flask':
+        from flask import Flask
+        host = Flask(__name__)
+        srv.register_flask(host, app, SimpleNamespace(config=config), SECRET)
+        return host.test_client()
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    host = FastAPI()
+    srv.register_fastapi(host, app, SimpleNamespace(config=config), SECRET)
+    return TestClient(host, follow_redirects=False)
+
+
+def body(r):
+    return r.content if hasattr(r, 'content') else r.data
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_pages_under_the_base(framework):
+    c = client(framework, {'pages': {'base': '/site'}})
+    r = c.get('/site/')
+    assert r.status_code == 200 and body(r) == b'<p>index </p>'
+    r = c.get('/site/about/team?q=x')
+    assert r.status_code == 200 and body(r) == b'<p>about/team x</p>'
+    assert r.headers['content-type'].startswith('text/html')
+    r = c.get('/site/style.css')
+    assert r.headers['content-type'].startswith('text/css')
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_the_base_redirects_to_its_slash(framework):
+    r = client(framework, {'pages': {'base': '/site'}}).get('/site')
+    assert r.status_code in (301, 302, 307, 308)
+    assert r.headers['location'].endswith('/site/')
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_failures_are_pages(framework):
+    c = client(framework, {'pages': {'base': '/site'}})
+    r = c.get('/site/missing')
+    assert r.status_code == 404 and b'No page missing' in body(r)
+    r = c.get('/site/broken')
+    assert r.status_code == 500 and b'boom' not in body(r)
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_no_base_mounts_nothing(framework):
+    assert client(framework, {}).get('/site/').status_code == 404
+
+
+@pytest.mark.parametrize('base', ['site', '/site/'])
+def test_a_malformed_base_is_refused(base):
+    with pytest.raises(ValueError, match="starts with '/'"):
+        web.mounted({'pages': {'base': base}})
+
+
+def test_two_routes_on_one_base_are_refused():
+    web.register_web('other', handle, base=lambda config: '/site')
+    with pytest.raises(ValueError, match='both mounted'):
+        web.mounted({'pages': {'base': '/site'}})
