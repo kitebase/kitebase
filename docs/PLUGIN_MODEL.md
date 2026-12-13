@@ -29,9 +29,9 @@ framework merges them into a coherent whole at startup.
 8. [Form View](#8-form-view)
 9. [Menu](#9-menu)
 10. [Other View Types: cards and the board](#10-other-view-types-cards-and-the-board)
-11. Locale and Help *(future)*
-12. Roles and Permissions *(future)*
-13. Workflows *(future)*
+11. [Localization and Help](#11-localization-and-help)
+12. [Roles and Permissions](#12-roles-and-permissions)
+13. [Workflows](#13-workflows) *(partly implemented)*
 
 ---
 
@@ -2525,7 +2525,7 @@ menus:
 An entry belongs to a root via its `root` attribute (defaulted by the cascade,
 § 9.5). A root may declare a `home_page`: the page the work area shows when
 nothing else is open, under the stack. It need not be an entry of the menu; the
-logo and the application's title (`title:` in `config.yaml`) lead back to it. Authorisation *(planned)* is an **orthogonal** filter applied over
+logo and the application's title (`title:` in `config.yaml`) lead back to it. Authorisation (§ 12) is an **orthogonal** filter applied over
 whichever root is requested — "restrict the app for a different task" is simply
 `get_menu('production')`, not a separate mechanism.
 
@@ -2663,27 +2663,51 @@ will offer them.
 
 The choice between a board and other forms is in [PATTERNS.md](PATTERNS.md).
 
-## 11. Localization and Help *(partly implemented)*
+## 11. Localization and Help
 
-**Localization** is implemented at the framework level (per-locale string files,
-a reactive `_()` on the client, request-scoped locale on the server); its
-plugin-declaration surface (per-plugin locale files, translated labels/help) is
-being consolidated. **Contextual help** is designed but not yet built: a
-three-level progressive disclosure (`help_short` tooltip → `help_detail` popup →
-full `help_url` page), sourced from per-element Markdown files, filtered by the
-user's roles, and assembled into a whole-app manual that mirrors the menu tree.
+**Localization**: per-locale string files in the core and in each plugin, a
+request-scoped locale on the server, a reactive `_()` on the client. The labels
+declared in YAML are translated as the descriptors leave the server.
 
-## 12. Roles and Permissions *(future)*
+**Help**: every YAML object (table, column, type, view, page, menu entry) can
+carry a `help:` for the user, translated, and a `doc:` for whoever develops, in
+English. They compose into the guide the client shows beside a page and into a
+manual that follows the menu, filtered by what the user may open (`get_help`;
+the code is in `kitebase/help.py` and `kitebase/endpoint_help.py`). The
+developer's side, with the facts generated from the schema, is in the
+inspector.
 
-Role-based access control is planned as an **orthogonal filter**, not a new
-mechanism: menu entries and descriptors carry an `access:` hint filtered
-server-side; row-level record rules reuse the existing **query behavior** pattern
-(§ 3.7) — the same lever as `Archivable`, applied to visibility. Nothing in the
-core hardcodes a permission model; it is policy layered on top.
+## 12. Roles and Permissions
 
-## 13. Workflows *(future)*
+Access is a mechanism in the core and a policy in a plugin. The core calls a
+**guard** on every door to the data: the CRUD and the queries, `save_tree`, the
+descriptors and the menu, and each `@endpoint`, which declares what it needs
+with `access=`. Without a policy the guard says yes to everything; the `acl`
+plugin of kitebase-commons registers the real one.
 
-State machines for `transaction`-category tables: a declared set of states and
-transitions that gate which fields are editable and which actions are available,
-with hooks for side effects on transition. Designed to sit on top of the model
-and descriptor layers, not to alter them.
+- **Permissions are derived from the schema**: every table has `T.read`,
+  `T.create`, `T.update`, `T.delete`; a trait brings its own (`T.archive`), and
+  only the actions that do not come from the model are declared by hand.
+- **Roles are declared by the plugins** in YAML, can contain other roles, and
+  are assigned to users; a plugin never imports `acl`.
+- **Record rules** grant a permission with a condition on the row
+  (`Loan.read: { where: { member_id: $ctx.id } }`), applied in the querybuilder
+  as a query behavior (§ 3.7) and on every write.
+- **Columns** can be hidden or read-only per permission.
+- **Descriptors are cut to the user**: `get_page` removes the commands, fields
+  and panels the user cannot use, and the menu drops what leads nowhere.
+
+`check` reports grants to permissions nobody declares, tables no role reads and
+pages a role opens but whose query would answer 403. The code is in
+`kitebase/access.py`.
+
+## 13. Workflows *(partly implemented)*
+
+A table declares its **state column** (`state:`, `kitebase/state.py`), and the
+board (§ 10) draws one column per state. Definitive records are locked with a
+record rule (`Invoice.update: { where: { state: draft } }`), and the table rules
+(`@on_write`) can refuse a write with a reason.
+
+*(planned)* A state machine with declared transitions, each a permission
+(`T.transition.<name>`) and a command on the row. It is a guard, not a
+calculation engine: what a transition produces is an explicit operation.

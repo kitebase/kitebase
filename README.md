@@ -17,7 +17,15 @@ Flask or FastAPI application.
 ## Status
 
 Version 0.x, under active development: APIs may still change. The first real
-application built on it is on its way to production.
+application built on it has been in production since November 2026.
+
+Built and in use: model generation and `db-sync`, the plugin merge, lists and
+forms with their child collections, cards and boards, the querybuilder, roles
+and permissions with record rules, translated help and manual, media files,
+export, the `check` diagnostics and the inspector.
+
+Not built yet: a state machine with declared transitions, multi-tenancy, an
+audit trail, calendar and gantt views.
 
 ## Try it
 
@@ -65,6 +73,13 @@ road from an empty machine, and every step of it has been tried.
   compiles in the `.svelte` components the plugins bring. `kitebase dev` runs it
   against an application; `kitebase build-client` compiles it into the
   application, which then serves client and API from one origin.
+- **Access.** The core calls a guard on every door to the data and derives the
+  permissions from the schema; the `acl` plugin of kitebase-commons brings the
+  roles, the record rules and the permissions on columns. Without it, every
+  authenticated user can do everything.
+- **The inspector.** `kitebase inspector` shows the application as it runs:
+  where each column is written, plugin by plugin and line by line, the types,
+  the meaning of every YAML key, the endpoints and what `check` reports.
 - **Two frameworks.** The same routes on Flask and on FastAPI; an application
   installs the one it serves with, `kitebase[flask]` or `kitebase[fastapi]`.
 
