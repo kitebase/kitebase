@@ -49,6 +49,7 @@ def register_fastapi(target, kitebase_app, plugins, secret_key: str, *,
     auth = auth or AuthMiddleware(config, secret_key)
     if getattr(kitebase_app, 'media', None) is not None:
         kitebase_app.media.set_signing_key(secret_key)
+    web.set_secret(secret_key)
     report_checks(kitebase_app)
     dispatcher = kitebase_app.dispatcher
 
@@ -217,22 +218,32 @@ def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str)
     """The pages of one web route (kitebase.web), under its base."""
     from fastapi import Request, Response
     from fastapi.responses import RedirectResponse
+    from starlette.concurrency import run_in_threadpool
 
-    def page(request: Request, path: str = '') -> Response:
-        r = web.answer(kitebase_app, route, path, dict(request.query_params), api)
-        return Response(content=r.body, status_code=r.status, media_type=r.content_type,
-                        headers=r.headers or None)
+    async def page(request: Request, path: str = '') -> Response:
+        form = {}
+        if request.method == 'POST':
+            form = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
+        asked = web.WebRequest(path, dict(request.query_params), api, request.method, form,
+                               dict(request.cookies),
+                               {k.lower(): v for k, v in request.headers.items()})
+        r = await run_in_threadpool(web.answer, kitebase_app, route, asked)
+        response = Response(content=r.body, status_code=r.status, media_type=r.content_type,
+                            headers=r.headers or None)
+        for cookie in r.cookies:
+            response.headers.append('set-cookie', cookie)
+        return response
 
-    def root(request: Request) -> Response:
-        return page(request)
+    async def root(request: Request) -> Response:
+        return await page(request)
 
     name = f'kitebase_web_{route.name}'
     if base:
         target.add_api_route(base, lambda: RedirectResponse(f'{base}/'), methods=['GET'],
                              include_in_schema=False, name=f'{name}_base')
-    target.add_api_route(f'{base}/', root, methods=['GET'], include_in_schema=False,
+    target.add_api_route(f'{base}/', root, methods=['GET', 'POST'], include_in_schema=False,
                          name=f'{name}_root')
-    target.add_api_route(f'{base}/{{path:path}}', page, methods=['GET'],
+    target.add_api_route(f'{base}/{{path:path}}', page, methods=['GET', 'POST'],
                          include_in_schema=False, name=name)
 
 

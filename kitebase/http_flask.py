@@ -59,6 +59,7 @@ def register_flask(target, kitebase_app, plugins, secret_key: str, *,
     auth = auth or AuthMiddleware(config, secret_key)
     if getattr(kitebase_app, 'media', None) is not None:
         kitebase_app.media.set_signing_key(secret_key)
+    web.set_secret(secret_key)
     report_checks(kitebase_app)
     dispatcher = kitebase_app.dispatcher
 
@@ -207,16 +208,23 @@ def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str)
     from flask import Response, redirect, request
 
     def page(path: str = '') -> Response:
-        r = web.answer(kitebase_app, route, path, request.args.to_dict(), api)
-        return Response(r.body, status=r.status, content_type=r.content_type,
-                        headers=r.headers or None)
+        asked = web.WebRequest(path, request.args.to_dict(), api, request.method,
+                               request.form.to_dict() if request.method == 'POST' else {},
+                               request.cookies.to_dict(),
+                               {k.lower(): v for k, v in request.headers.items()})
+        r = web.answer(kitebase_app, route, asked)
+        response = Response(r.body, status=r.status, content_type=r.content_type,
+                            headers=r.headers or None)
+        for cookie in r.cookies:
+            response.headers.add('Set-Cookie', cookie)
+        return response
 
     name = f'kitebase_web_{route.name}'
     if base:
         target.add_url_rule(base, f'{name}_base', lambda: redirect(f'{base}/'),
                             strict_slashes=True)
-    target.add_url_rule(f'{base}/', f'{name}_root', page)
-    target.add_url_rule(f'{base}/<path:path>', name, page)
+    target.add_url_rule(f'{base}/', f'{name}_root', page, methods=['GET', 'POST'])
+    target.add_url_rule(f'{base}/<path:path>', name, page, methods=['GET', 'POST'])
 
 
 # ── The compiled client ──────────────────────────────────────────────────────

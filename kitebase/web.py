@@ -9,15 +9,22 @@ them, and the application's config says where they are mounted:
 
 `handle(app, request) -> WebReply` gets the path under the base, never the base
 itself, and where the API is mounted (`request.api`, '/kitebase'): the URLs
-the API gives out, a media file's among them, hang from there. `base(config)` returns where the plugin is mounted ('/site', '' for the
+the API gives out, a media file's among them, hang from there. A route answers
+GET and POST: a POST brings its form fields, and every request its cookies and
+headers. A reply sets cookies with `set_cookie`, and `sign` and `unsign` keep
+a value the browser holds from being forged: a session, a return address. `base(config)` returns where the plugin is mounted ('/site', '' for the
 root) or None to stay out. Both adapters mount the same routes (`mounted`) and
 answer through `answer`, so FastAPI and Flask serve the same bytes.
 
 The routes are registered before the compiled client, so a site under /site
 wins over a client mounted at "/".
 """
+import base64
+import hashlib
+import hmac
 import logging
-from dataclasses import dataclass, field
+import time
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from kitebase.errors import NotFound
@@ -31,6 +38,10 @@ class WebRequest:
     path: str                                   # under the base, without the leading '/'
     query: Dict[str, str] = field(default_factory=dict)
     api: str = ''                               # where the API is mounted, '/kitebase'
+    method: str = 'GET'
+    form: Dict[str, str] = field(default_factory=dict)       # the fields of a POST
+    cookies: Dict[str, str] = field(default_factory=dict)
+    headers: Dict[str, str] = field(default_factory=dict)    # names in lower case
 
 
 @dataclass
@@ -39,6 +50,7 @@ class WebReply:
     status: int = 200
     content_type: str = 'text/html; charset=utf-8'
     headers: Dict[str, str] = field(default_factory=dict)
+    cookies: List[str] = field(default_factory=list)          # Set-Cookie values (set_cookie)
 
 
 Handler = Callable[[Any, WebRequest], WebReply]
@@ -86,11 +98,11 @@ def mounted(config: Dict[str, Any]) -> List[Tuple[str, WebRoute]]:
     return found
 
 
-def answer(app: Any, route: WebRoute, path: str, query: Dict[str, str],
-           api: str = '') -> WebReply:
+def answer(app: Any, route: WebRoute, request: WebRequest) -> WebReply:
     """What the route answers, with its failures turned into pages."""
+    path = request.path
     try:
-        return route.handle(app, WebRequest(path.strip('/'), dict(query), api))
+        return route.handle(app, replace(request, path=path.strip('/')))
     except NotFound as e:
         return WebReply(_error_page(404, str(e) or 'Not found'), 404)
     except Exception:
@@ -102,3 +114,54 @@ def _error_page(status: int, message: str) -> str:
     from html import escape
     return (f'<!doctype html><html><head><meta charset="utf-8"><title>{status}</title></head>'
             f'<body><h1>{status}</h1><p>{escape(message)}</p></body></html>')
+
+
+# ── Cookies and signed values ────────────────────────────────────────────────
+
+def set_cookie(name: str, value: str, *, max_age: Optional[int] = None, path: str = '/',
+               secure: bool = False) -> str:
+    """A Set-Cookie value out of reach of the page's scripts (HttpOnly) and sent
+    back on a link from another site but not on its form (SameSite=Lax).
+    `max_age=0` clears it."""
+    parts = [f'{name}={value}', f'Path={path}', 'HttpOnly', 'SameSite=Lax']
+    if max_age is not None:
+        parts.append(f'Max-Age={max_age}')
+    if secure:
+        parts.append('Secure')
+    return '; '.join(parts)
+
+
+_SECRET: List[bytes] = []
+
+
+def set_secret(secret_key: str) -> None:
+    """The application's secret, which the adapters give when they mount the routes."""
+    _SECRET[:] = [secret_key.encode()]
+
+
+def _mac(purpose: str, payload: str) -> str:
+    if not _SECRET:
+        raise RuntimeError('Nothing can be signed: no secret (mount the routes first)')
+    key = hmac.new(_SECRET[0], f'kitebase.web.{purpose}'.encode(), hashlib.sha256).digest()
+    digest = hmac.new(key, payload.encode(), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest[:18]).decode()
+
+
+def sign(value: str, purpose: str) -> str:
+    """`value` with the time and a signature: only this server could have written
+    it, for this purpose. The value travels readable, so it holds no secret."""
+    payload = f'{base64.urlsafe_b64encode(value.encode()).decode()}.{int(time.time())}'
+    return f'{payload}.{_mac(purpose, payload)}'
+
+
+def unsign(token: Optional[str], purpose: str, max_age: int) -> Optional[str]:
+    """The value of a `sign` for this purpose not older than `max_age` seconds; None otherwise."""
+    try:
+        encoded, issued, mac = (token or '').split('.')
+        if not hmac.compare_digest(mac, _mac(purpose, f'{encoded}.{issued}')):
+            return None
+        if time.time() - int(issued) > max_age:
+            return None
+        return base64.urlsafe_b64decode(encoded.encode()).decode()
+    except (ValueError, UnicodeDecodeError):
+        return None

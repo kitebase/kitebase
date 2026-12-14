@@ -2,8 +2,11 @@
 
 What is proven is the translation, the same on Flask and on FastAPI: the path
 under the base reaches the handler, the reply comes back with its status and
-type, the handler learns where the API is mounted, the base without a slash redirects, a NotFound is a 404 page and a
-failure a 500 page. A base the configuration does not give mounts nothing.
+type, the handler learns where the API is mounted, a POST brings its form and
+the cookies come and go, the base without a slash redirects, a NotFound is a
+404 page and a failure a 500 page. A base the configuration does not give
+mounts nothing. A signed value comes back only as it was signed, for its
+purpose, in time.
 """
 from types import SimpleNamespace
 
@@ -22,6 +25,11 @@ def handle(app, request):
         raise NotFound('No page missing')
     if request.path == 'broken':
         raise RuntimeError('boom')
+    if request.path == 'echo':
+        reply = web.WebReply(f"<p>{request.method} {request.form.get('name', '')} "
+                             f"{request.cookies.get('seen', '')}</p>")
+        reply.cookies.append(web.set_cookie('seen', 'yes', max_age=60))
+        return reply
     if request.path == 'api':
         return web.WebReply(f'<p>{request.api}</p>')
     if request.path == 'style.css':
@@ -106,3 +114,27 @@ def test_two_routes_on_one_base_are_refused():
     web.register_web('other', handle, base=lambda config: '/site')
     with pytest.raises(ValueError, match='both mounted'):
         web.mounted({'pages': {'base': '/site'}})
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_a_post_brings_its_form_and_the_cookies_come_and_go(framework):
+    c = client(framework, {'pages': {'base': '/site'}})
+    r = c.post('/site/echo', data={'name': 'Anna'})
+    assert body(r) == b'<p>POST Anna </p>'
+    cookie = r.headers['set-cookie']
+    assert cookie.startswith('seen=yes') and 'HttpOnly' in cookie and 'SameSite=Lax' in cookie
+    r = c.get('/site/echo', headers={'Cookie': 'seen=yes'})
+    assert body(r) == b'<p>GET  yes</p>'
+
+
+def test_a_signed_value_comes_back_only_as_it_was_signed(monkeypatch):
+    web.set_secret(SECRET)
+    token = web.sign('reader:anna', 'session')
+    assert web.unsign(token, 'session', 60) == 'reader:anna'
+    assert web.unsign(token, 'next', 60) is None                    # another purpose
+    encoded, issued, mac = token.split('.')
+    forged = web.sign('staff:admin', 'session').split('.')[0]
+    assert web.unsign(f'{forged}.{issued}.{mac}', 'session', 60) is None
+    assert web.unsign('rubbish', 'session', 60) is None and web.unsign(None, 'session', 60) is None
+    monkeypatch.setattr(web.time, 'time', lambda: int(issued) + 61)
+    assert web.unsign(token, 'session', 60) is None                  # too old
