@@ -2256,7 +2256,21 @@
       }
      }
     },
-    "library.public_reviews"
+    "library.public_reviews",
+    {
+     "Document.read": {
+      "where": {
+       "container_id": "site"
+      }
+     }
+    },
+    {
+     "DocumentTag.read": {
+      "where": {
+       "documents.container_id": "site"
+      }
+     }
+    }
    ],
    "$plugin": "website"
   },

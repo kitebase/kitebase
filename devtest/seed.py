@@ -8,6 +8,7 @@ The development data of devtest, in the order it builds on itself.
     circulation  loans and reviews, over the last months
     acquisitions two orders and a receipt (the payment methods are the
                  plugin's seed, acquisitions/seed/base)
+    photos       the site's pictures in the DMS, container `site`, drawn here
 
 Each step runs while its own table is empty, so what is entered from the UI is
 left alone, and a database made before a step gets it on the next start. The
@@ -41,7 +42,7 @@ def seed(app, model=None):
     model = model or app.model
     rng = random.Random(42)
     steps = [seed_users, seed_catalogue, seed_covers, seed_members, seed_circulation,
-             seed_acquisitions]
+             seed_acquisitions, seed_photos]
     for step in steps:
         with app.get_session() as session:
             added = step(session, model, rng)
@@ -330,3 +331,65 @@ def seed_acquisitions(session, model, rng=None) -> int:
         quantity=line.quantity, purchase_order_line_id=line.id)
         for n, line in enumerate(lines[:2], start=1))
     return 3
+
+
+# ── Photos ─────────────────────────────────────────────────────────────────────
+
+# The pictures of the site's events page, in the DMS under one tag: drawn
+# shapes with a title, invented, so the gallery shows what the DMS holds.
+PHOTOS = [
+    ('Readers in the garden', (46, 125, 50)), ('The poetry night', (69, 39, 160)),
+    ('The book swap table', (230, 81, 0)), ("The children's corner", (0, 131, 143)),
+    ('The new shelves', (93, 64, 55)), ('The film club', (173, 20, 87)),
+    ('The reading room', (21, 101, 192)), ('The entrance', (85, 107, 47)),
+]
+
+
+def _photo(title: str, colour: tuple, rng) -> bytes:
+    import io
+
+    from PIL import Image, ImageDraw, ImageFont
+    width, height = 1400, 1000
+    image = Image.new('RGB', (width, height))
+    draw = ImageDraw.Draw(image)
+    for y in range(height):                         # light at the top, the colour below
+        t = y / height
+        draw.line([(0, y), (width, y)], fill=tuple(int(255 - (255 - c) * (0.35 + 0.65 * t))
+                                                   for c in colour))
+    for _ in range(9):
+        x, y, r = rng.randrange(width), rng.randrange(height), rng.randrange(60, 260)
+        shade = tuple(min(255, c + rng.randrange(40, 120)) for c in colour)
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=shade)
+    font = ImageFont.load_default(size=64)
+    draw.text((width // 2, height // 2), title, font=font, anchor='mm', fill=(255, 255, 255),
+              stroke_width=3, stroke_fill=colour)
+    out = io.BytesIO()
+    image.save(out, 'JPEG', quality=85)
+    return out.getvalue()
+
+
+def seed_photos(session, model, rng) -> int:
+    """The container `site` and the pictures it lacks, tagged Site/Events."""
+    import kitebase.context
+    import kitebase.utils
+    from kitebase.media import UploadedFile
+
+    app = kitebase.utils.get_app()
+    there = {d.title for d in session.query(model.Document).filter_by(container_id='site')}
+    missing = [(title, colour) for title, colour in PHOTOS if title not in there]
+    if not missing:
+        return 0
+
+    def call(operation, parameters):
+        reply = app.call(operation, parameters)
+        if reply.get('status') != 'success':
+            raise RuntimeError(f"seed photos, {operation}: {reply.get('message')}")
+
+    with kitebase.context.use({'id': 1, 'username': 'admin', 'roles': [], 'is_admin': True}):
+        if session.get(model.Container, 'site') is None:
+            call('dms_container_create', {'id': 'site', 'label': 'Site'})
+        for title, colour in missing:
+            name = title.lower().replace("'", '').replace(' ', '-') + '.jpg'
+            call('dms_upload', {'container': 'site', 'title': title, 'tags': ['Site/Events'],
+                                'file': UploadedFile(name, iter([_photo(title, colour, rng)]))})
+    return len(missing)

@@ -68,9 +68,14 @@ content:
           - span: 2
             content:
               - type: card
-                image: https://picsum.photos/seed/rooms/800/500
-                title: Study rooms
-                text: Quiet rooms to book by the hour, with **wifi** and sockets.
+                # The picture tagged `entrance` in the DMS: retagging another changes it
+                image:
+                  from:
+                    endpoint: dms_documents
+                    params: { container: site, tag: entrance, kind: file, order: newest, variants: { thumb: medium } }
+                  item: "{thumb}"
+                title: Find us
+                text: In the old town, open **Monday to Saturday**; the entrance is on the square.
           - content:
               - {type: card, icon: bolt, tone: primary, title: Fast loans, text: Borrow at the self-service desk.}
           - content:

@@ -25,6 +25,9 @@ roles:
     grants:
       - Book.read: { where: { language: en } }
       - library.public_reviews
+      # The site's pictures, in the DMS container of the same name
+      - Document.read: { where: { container_id: site } }
+      - DocumentTag.read: { where: { documents.container_id: site } }
 
   # A reader logged in on the site (website: login: in config.yaml): the whole
   # catalogue, and their own loans, through the member_id of the session.

@@ -108,6 +108,7 @@ def main():
     # open db engine and populate empty db
     import model  # type: ignore
     app.open(model)
+    app.media.set_signing_key('devtest')   # the documents seeded answer with signed URLs
     seed(app, model)
 
     # a query

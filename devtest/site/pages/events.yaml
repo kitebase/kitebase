@@ -47,11 +47,7 @@ content:
       - type: gallery
         columns: 4
         images:
-          - {src: "https://picsum.photos/seed/p1/1400/1000", alt: Readers in the garden, caption: Readers in the garden}
-          - {src: "https://picsum.photos/seed/p2/1400/1000", alt: The poetry night, caption: The poetry night}
-          - {src: "https://picsum.photos/seed/p3/1400/1000", alt: The book swap table}
-          - {src: "https://picsum.photos/seed/p4/1400/1000", alt: The children's corner, caption: The children's corner}
-          - {src: "https://picsum.photos/seed/p5/1400/1000", alt: The new shelves}
-          - {src: "https://picsum.photos/seed/p6/1400/1000", alt: The film club, caption: The film club}
-          - {src: "https://picsum.photos/seed/p7/1400/1000", alt: The reading room}
-          - {src: "https://picsum.photos/seed/p8/1400/1000", alt: The entrance}
+          from:
+            endpoint: dms_documents
+            params: { container: site, tag: Site/Events, kind: file, variants: { thumb: medium } }
+          item: { src: "{url}", thumb: "{thumb}", alt: "{title}", caption: "{title}" }
