@@ -2257,6 +2257,7 @@
      }
     },
     "library.public_reviews",
+    "library.public_stats",
     {
      "Document.read": {
       "where": {
@@ -2639,6 +2640,16 @@
    "order": 10,
    "action": "stack_push",
    "panel": "password_change",
+   "$plugin": "menu"
+  },
+  "site": {
+   "label": "The site",
+   "icon": "globe",
+   "parent": "account",
+   "order": 80,
+   "action": "url",
+   "url": "/site/",
+   "target": "_blank",
    "$plugin": "menu"
   },
   "website": {

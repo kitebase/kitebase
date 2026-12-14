@@ -36,4 +36,6 @@ menu_items:
   # One's own password: every user, whatever the roles, since the page reads no table.
   password: { label: Change password, icon: lock,  parent: account, order: 10, action: stack_push, panel: password_change }
   # A link out of the application, in a new tab: `action: url` (PLUGIN_MODEL § 9.4).
+  # The site of the library (commons website, under /site), beside the admin
+  site:     { label: The site,      icon: globe,     parent: account, order: 80, action: url, url: /site/, target: _blank }
   website:  { label: kitebase.org,  icon: external-link, parent: account, order: 90, action: url, url: "https://kitebase.org", target: _blank }

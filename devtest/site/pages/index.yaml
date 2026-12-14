@@ -83,6 +83,14 @@ content:
                 text: The only thing you absolutely have to know is the location of the library.
                 author: A regular
 
+  # Figures an endpoint computes (library_site_stats): the visitor gets the
+  # counts through library.public_stats, never Loan.read.
+  - type: section
+    tone: primary
+    content:
+      - type: library_stats
+        show: loans
+
   - type: section
     width: wide
     content:
@@ -109,6 +117,13 @@ content:
         page_size: 6
         columns: 3
         empty: The shelf is empty for now.
+
+  - type: section
+    content:
+      - type: richtext
+        text: "## What readers say"
+      - type: library_stats
+        show: reviews
 
   - type: section
     tone: muted

@@ -1,0 +1,29 @@
+{% macro review(r) %}
+<li class="flex flex-col gap-1">
+  <span class="text-sm font-semibold">{{ ('&#9733;' * r.rating) | safe }}{{ ('&#9734;' * (5 - r.rating)) | safe }} {{ r.title }}</span>
+  <span class="text-sm opacity-80">{{ r.comment }}</span>
+</li>
+{% endmacro %}
+<div class="{{ v.tone }} {{ w.get('class', '') }}"{% if w.get('id') %} id="{{ w.id }}"{% endif %}>
+  {% if not d %}
+  <p class="text-sm opacity-70">The figures are not available.</p>
+  {% elif w.show == 'loans' %}
+  <dl class="grid grid-cols-1 gap-6 text-center sm:grid-cols-3">
+    {% for value, label in [(d.books, 'books on the shelf'), (d.out, 'out on loan'), (d.overdue, 'overdue')] %}
+    <div class="flex flex-col gap-1">
+      <dt class="order-2 text-sm opacity-80">{{ label }}</dt>
+      <dd class="order-1 text-4xl font-semibold">{{ value }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
+    {% for title, rows in [('Loved', d.best), ('Not for everyone', d.worst)] %}
+    <section class="flex flex-col gap-3">
+      <h3 class="text-lg font-semibold">{{ title }}</h3>
+      <ul class="flex flex-col gap-4">{% for r in rows %}{{ review(r) }}{% endfor %}</ul>
+    </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

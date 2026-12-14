@@ -20,11 +20,13 @@ roles:
 
   # Whoever looks at the site (commons website) without logging in: the
   # English shelf of the catalogue, a record rule the site's pages obey, and
-  # the reviews without their authors, through an endpoint (public.py).
+  # the reviews without their authors and the library's figures, through
+  # endpoints (public.py).
   website.visitor:
     grants:
       - Book.read: { where: { language: en } }
       - library.public_reviews
+      - library.public_stats
       # The site's pictures, in the DMS container of the same name
       - Document.read: { where: { container_id: site } }
       - DocumentTag.read: { where: { documents.container_id: site } }

@@ -1,0 +1,17 @@
+name: Library figures
+category: content
+description: >-
+  The library in numbers, read from library_site_stats as the visitor may:
+  the loans counted (never a loan), or the best and worst reviews without
+  their authors.
+endpoint: library_site_stats
+properties:
+  - name: show
+    type: select
+    default: loans
+    description: Which figures
+    options: [loans, reviews]
+  - {use: tone, default: none}
+example:
+  type: library_stats
+  show: loans
