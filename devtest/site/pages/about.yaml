@@ -21,3 +21,17 @@ content:
           - Events in the courtyard in summer
 
   - include: cta
+
+# Beside the content: the frame draws two columns where the page has an aside.
+aside:
+  - type: card
+    icon: globe
+    title: Find us
+    text: "12 Example Street, Townsville. Bus 4 stops at the door."
+    tone: muted
+  - type: card
+    icon: chat
+    title: Ask the desk
+    text: Questions about loans, the reading room or the events.
+    href: /events
+    link: See the events
