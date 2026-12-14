@@ -2,7 +2,7 @@
 
 What is proven is the translation, the same on Flask and on FastAPI: the path
 under the base reaches the handler, the reply comes back with its status and
-type, the base without a slash redirects, a NotFound is a 404 page and a
+type, the handler learns where the API is mounted, the base without a slash redirects, a NotFound is a 404 page and a
 failure a 500 page. A base the configuration does not give mounts nothing.
 """
 from types import SimpleNamespace
@@ -22,6 +22,8 @@ def handle(app, request):
         raise NotFound('No page missing')
     if request.path == 'broken':
         raise RuntimeError('boom')
+    if request.path == 'api':
+        return web.WebReply(f'<p>{request.api}</p>')
     if request.path == 'style.css':
         return web.WebReply(b'body{}', content_type='text/css')
     return web.WebReply(f'<p>{request.path or "index"} {request.query.get("q", "")}</p>')
@@ -65,6 +67,12 @@ def test_pages_under_the_base(framework):
     assert r.headers['content-type'].startswith('text/html')
     r = c.get('/site/style.css')
     assert r.headers['content-type'].startswith('text/css')
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_the_handler_knows_where_the_api_is(framework):
+    r = client(framework, {'pages': {'base': '/site'}, 'api': {'prefix': 'api/v1'}}).get('/site/api')
+    assert body(r) == b'<p>/api/v1</p>'
 
 
 @pytest.mark.parametrize('framework', ['flask', 'fastapi'])

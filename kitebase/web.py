@@ -8,7 +8,8 @@ them, and the application's config says where they are mounted:
     register_web('site', handle, base=lambda config: (config.get('site') or {}).get('base'))
 
 `handle(app, request) -> WebReply` gets the path under the base, never the base
-itself. `base(config)` returns where the plugin is mounted ('/site', '' for the
+itself, and where the API is mounted (`request.api`, '/kitebase'): the URLs
+the API gives out, a media file's among them, hang from there. `base(config)` returns where the plugin is mounted ('/site', '' for the
 root) or None to stay out. Both adapters mount the same routes (`mounted`) and
 answer through `answer`, so FastAPI and Flask serve the same bytes.
 
@@ -29,6 +30,7 @@ log = logging.getLogger('kitebase')
 class WebRequest:
     path: str                                   # under the base, without the leading '/'
     query: Dict[str, str] = field(default_factory=dict)
+    api: str = ''                               # where the API is mounted, '/kitebase'
 
 
 @dataclass
@@ -84,10 +86,11 @@ def mounted(config: Dict[str, Any]) -> List[Tuple[str, WebRoute]]:
     return found
 
 
-def answer(app: Any, route: WebRoute, path: str, query: Dict[str, str]) -> WebReply:
+def answer(app: Any, route: WebRoute, path: str, query: Dict[str, str],
+           api: str = '') -> WebReply:
     """What the route answers, with its failures turned into pages."""
     try:
-        return route.handle(app, WebRequest(path.strip('/'), dict(query)))
+        return route.handle(app, WebRequest(path.strip('/'), dict(query), api))
     except NotFound as e:
         return WebReply(_error_page(404, str(e) or 'Not found'), 404)
     except Exception:

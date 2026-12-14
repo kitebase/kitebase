@@ -208,18 +208,18 @@ def register_fastapi(target, kitebase_app, plugins, secret_key: str, *,
                                  media_type=answer.headers['Content-Type'])
 
     for base, route in web.mounted(config):
-        _mount_web(target, kitebase_app, base, route)
+        _mount_web(target, kitebase_app, base, route, prefix)
 
     return auth
 
 
-def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute') -> None:
+def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str) -> None:
     """The pages of one web route (kitebase.web), under its base."""
     from fastapi import Request, Response
     from fastapi.responses import RedirectResponse
 
     def page(request: Request, path: str = '') -> Response:
-        r = web.answer(kitebase_app, route, path, dict(request.query_params))
+        r = web.answer(kitebase_app, route, path, dict(request.query_params), api)
         return Response(content=r.body, status_code=r.status, media_type=r.content_type,
                         headers=r.headers or None)
 

@@ -197,17 +197,17 @@ def register_flask(target, kitebase_app, plugins, secret_key: str, *,
                         mimetype=answer.headers['Content-Type'], direct_passthrough=True)
 
     for base, route in web.mounted(config):
-        _mount_web(target, kitebase_app, base, route)
+        _mount_web(target, kitebase_app, base, route, prefix)
 
     return auth
 
 
-def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute') -> None:
+def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str) -> None:
     """The pages of one web route (kitebase.web), under its base."""
     from flask import Response, redirect, request
 
     def page(path: str = '') -> Response:
-        r = web.answer(kitebase_app, route, path, request.args.to_dict())
+        r = web.answer(kitebase_app, route, path, request.args.to_dict(), api)
         return Response(r.body, status=r.status, content_type=r.content_type,
                         headers=r.headers or None)
 
