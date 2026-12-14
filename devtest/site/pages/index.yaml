@@ -83,6 +83,13 @@ content:
     content:
       - type: richtext
         text: "## On the shelf"
+      # One of the two, by who is looking: access on a widget.
+      - type: richtext
+        access: $anonymous
+        text: "The English books. Members [log in](/login) to see the whole catalogue and their loans."
+      - type: richtext
+        access: $user
+        text: "The whole catalogue, as a member sees it. Your loans are under [My loans](/my/loans)."
       - type: list
         id: shelf
         query: {table: Book, select: [id, title, cover, first_published, pages], order_by: [title]}

@@ -101,6 +101,13 @@ client:
 # compiled with `python devtest.py website-css`.
 website:
   base: /site
+  # The readers log in on the site (never in the client): a signed cookie, and
+  # the pages read as reader:<username> with the role below.
+  login:
+    table: LibraryUser
+    prefix: reader
+    roles: [library.reader]
+    context: { member_id: id, name: name }
 
 # DataView pagination defaults
 # page_size: rows loaded per page (overridable per-view via source.limit in YAML)

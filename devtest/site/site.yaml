@@ -8,6 +8,7 @@ nav:
   - {label: About, href: /about}
   - {label: Events, href: /events}
   - {label: Catalog, href: /catalog}
+  - {label: My loans, href: /my/loans, access: Loan.read}
   - label: Themes
     children:
       - {label: Default, href: /}

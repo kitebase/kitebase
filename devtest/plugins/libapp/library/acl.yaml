@@ -26,6 +26,15 @@ roles:
       - Book.read: { where: { language: en } }
       - library.public_reviews
 
+  # A reader logged in on the site (website: login: in config.yaml): the whole
+  # catalogue, and their own loans, through the member_id of the session.
+  library.reader:
+    label: Reader
+    client: false
+    grants:
+      - Book.read
+      - Loan.read: { where: { library_user_id: $ctx.member_id } }
+
   library.catalog:
     label: Cataloguer
     grants:

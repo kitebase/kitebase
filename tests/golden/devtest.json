@@ -2423,6 +2423,22 @@
    ],
    "$plugin": "acquisitions"
   },
+  "library.reader": {
+   "label": "Reader",
+   "client": false,
+   "grants": [
+    "Book.read",
+    {
+     "Loan.read": {
+      "where": {
+       "library_user_id": "$ctx.member_id"
+      }
+     },
+     "$plugin": "library"
+    }
+   ],
+   "$plugin": "library"
+  },
   "library.catalog": {
    "label": "Cataloguer",
    "grants": [

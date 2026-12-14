@@ -928,3 +928,11 @@ def test_check_names_a_context_field_the_token_lacks(app, monkeypatch):
     found = acl_issues(app, 'acl-condition-context')
     assert '$ctx.branch_id' in found['roles.library.probe']
     assert 'roles.library.reader' not in found          # $ctx.id is in every token
+
+
+def test_a_role_outside_the_client_takes_its_context_from_elsewhere(app, monkeypatch):
+    # A member of a site: the fields come from the site's login, not the staff's token
+    _with_role(app, monkeypatch, {'member_id': '$ctx.member_id'})
+    roles = app.plugins.data['roles']
+    monkeypatch.setitem(roles, 'library.probe', {**roles['library.probe'], 'client': False})
+    assert 'roles.library.probe' not in acl_issues(app, 'acl-condition-context')
