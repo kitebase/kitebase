@@ -85,8 +85,15 @@ content:
         text: "## On the shelf"
       - type: list
         id: shelf
-        query: {table: Book, select: [id, title, first_published, pages], order_by: [title]}
-        item: {type: card, icon: check, title: "{title}", text: "First published {first_published}, {pages} pages."}
+        query: {table: Book, select: [id, title, cover, first_published, pages], order_by: [title]}
+        variants: {cover: medium}
+        item:
+          type: card
+          image: "{cover}"
+          title: "{title}"
+          text: "First published {first_published}, {pages} pages."
+          href: "books/{id}"
+          link: About the book
         page_size: 6
         columns: 3
         empty: The shelf is empty for now.

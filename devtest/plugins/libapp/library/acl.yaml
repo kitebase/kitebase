@@ -19,10 +19,12 @@
 roles:
 
   # Whoever looks at the site (commons website) without logging in: the
-  # English shelf of the catalogue, a record rule the site's list obeys.
+  # English shelf of the catalogue, a record rule the site's pages obey, and
+  # the reviews without their authors, through an endpoint (public.py).
   website.visitor:
     grants:
       - Book.read: { where: { language: en } }
+      - library.public_reviews
 
   library.catalog:
     label: Cataloguer

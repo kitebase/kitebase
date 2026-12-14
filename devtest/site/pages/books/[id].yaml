@@ -1,0 +1,44 @@
+# The page of a book: books/42 is this file with {path.id} = 42. The record is
+# read as the visitor may, so a book off the English shelf is no page (404).
+title: "{record.title}"
+description: "{record.title}, in the catalogue of the Town library."
+
+record:
+  query:
+    table: Book
+    select: [id, title, cover, description, first_published, pages, isbn]
+    filters: {conditions: [{id: "{path.id}"}]}
+  variants: {cover: medium}
+
+content:
+  - type: section
+    width: wide
+    content:
+      - type: card
+        image: "{record.cover}"
+        title: "{record.title}"
+        text: |
+          First published {record.first_published}, {record.pages} pages, ISBN {record.isbn}.
+
+          {record.description}
+
+  # Through an endpoint: the visitor sees what the readers said, not who they are.
+  - type: section
+    tone: muted
+    content:
+      - type: richtext
+        text: "## What readers say"
+      - type: list
+        endpoint: book_public_reviews
+        params: {book_id: "{path.id}"}
+        item: {type: cite, text: "{comment}", author: "Rated {rating} out of 5, on {date}"}
+        columns: 2
+        empty: No reviews yet.
+
+aside:
+  - type: card
+    icon: swap
+    title: Back to the shelf
+    text: Every English book of the library.
+    href: "/#shelf"
+    link: The shelf

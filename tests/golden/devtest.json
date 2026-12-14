@@ -2255,7 +2255,8 @@
        "language": "en"
       }
      }
-    }
+    },
+    "library.public_reviews"
    ],
    "$plugin": "website"
   },
