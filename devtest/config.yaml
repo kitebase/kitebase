@@ -108,6 +108,12 @@ website:
     prefix: reader
     roles: [library.reader]
     context: { member_id: id, name: name }
+  # The forms of the exported site (`website-export _site`) are sent here, from
+  # where a server of files shows it: `python3 -m http.server` is on 8000. For a
+  # browser localhost and 127.0.0.1 are two sites, and each is listed.
+  forms:
+    url: http://localhost:8300/site
+    origins: [http://localhost:8000, http://127.0.0.1:8000, http://localhost:8390]
 
 # DataView pagination defaults
 # page_size: rows loaded per page (overridable per-view via source.limit in YAML)

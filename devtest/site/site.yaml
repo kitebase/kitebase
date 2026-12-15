@@ -8,6 +8,7 @@ nav:
   - {label: About, href: /about}
   - {label: Events, href: /events}
   - {label: Catalog, href: /catalog}
+  - {label: Contact, href: /contact}
   - {label: My loans, href: /my/loans, access: Loan.read}
   - label: Film club
     children:

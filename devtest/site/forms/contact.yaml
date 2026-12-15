@@ -1,0 +1,22 @@
+# The questions for the desk. In devtest smtp writes the message to a file
+# (secrets/smtp.yaml, $dry_run), and "Sent mail" lists it.
+fields:
+  - row:
+      - {name: first_name, label: First name, required: true, autocomplete: given-name}
+      - {name: last_name, label: Last name, autocomplete: family-name}
+  - {name: email, type: email, label: Email, required: true}
+  - row:
+      - {name: zip, label: ZIP, width: 1, max: 10, autocomplete: postal-code}
+      - {name: city, label: City, width: 3, autocomplete: address-level2}
+      - {name: state, label: State, width: 1, max: 20, autocomplete: address-level1}
+  - {name: about, type: select, label: About, placeholder: Choose one, options: [Loans, Rooms, Events, Something else]}
+  - {name: message, type: textarea, label: Message, required: true, max: 2000}
+  - {name: privacy, type: checkbox, label: You may use my address to answer me., required: true}
+button: Ask the desk
+done: Thank you. The desk answers within two working days.
+fallback: "This form needs JavaScript. Write to [desk@example.com](mailto:desk@example.com) instead."
+mail:
+  account: relay
+  to: desk@example.com
+  subject: "From the site: {first_name} {last_name}"
+  reply_to: email

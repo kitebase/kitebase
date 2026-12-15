@@ -1,0 +1,24 @@
+title: Ask the desk
+
+content:
+  - type: section
+    width: wide
+    space: airy
+    content:
+      - type: panel
+        image: https://picsum.photos/seed/letters/900/1200
+        padding: airy
+        content:
+          - type: form
+            form: contact
+            title: Ask the desk
+            text: Questions about loans, rooms and events. Fields marked * are needed.
+
+  # The same form beside an icon: one declaration, two pages or two places.
+  - type: section
+    tone: muted
+    content:
+      - type: panel
+        icon: mail
+        content:
+          - {type: form, form: contact}
