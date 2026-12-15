@@ -7,5 +7,6 @@ fonts: {body: humanist, display: slab}
 shape: soft
 depth: flat
 frame: {header: side, header_tone: muted}
+rhythm: {alternate: [surface, muted], edge: wave}
 defaults:
   hero: {align: left}
