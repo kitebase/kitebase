@@ -13,3 +13,4 @@ nav:
     children:
       - {label: Default, href: /}
       - {label: Dusk, href: /dusk}
+      - {label: Gazette, href: /gazette}

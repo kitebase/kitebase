@@ -1,0 +1,4 @@
+# The home page in print: the same widgets, another theme.
+extends: index
+title: The Town library gazette
+theme: gazette
