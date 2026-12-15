@@ -1,0 +1,47 @@
+# A page of sections the menu leads to: each has an `id`, and the menu marks the
+# one being read.
+title: The film club
+theme: dusk
+
+content:
+  - type: hero
+    title: The film club
+    subtitle: A film from a book, every other Thursday, then a chat.
+    image: https://picsum.photos/seed/filmclub/1600/1000
+    size: screen
+    cta: {label: The programme, href: "#programme"}
+
+  - type: section
+    id: programme
+    space: airy
+    content:
+      - type: richtext
+        text: |
+          ## Programme
+          Five evenings from January to March, in the reading room at 20:30.
+      - type: accordion
+        items:
+          - {title: January, text: "Two evenings on the novels of the sea."}
+          - {title: February, text: "Two evenings on detectives, good and bad."}
+          - {title: March, text: "One evening chosen by the members."}
+
+  - type: section
+    id: how
+    space: airy
+    content:
+      - type: richtext
+        text: |
+          ## How it works
+          We lend the book a month before. You may come without having read it:
+          the film tells enough, and the others tell the rest.
+
+          After the film there is tea, and about an hour to talk.
+
+  - type: section
+    id: join
+    space: airy
+    content:
+      - type: richtext
+        text: |
+          ## Join
+          Ask at the desk, or just come. It is free for whoever has a card.
