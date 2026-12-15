@@ -14,3 +14,13 @@ nav:
       - {label: Default, href: /}
       - {label: Dusk, href: /dusk}
       - {label: Gazette, href: /gazette}
+      - {label: Atlas, href: /atlas}
+footer_links:
+  - label: The library
+    children:
+      - {label: About us, href: /about}
+      - {label: Events, href: /events}
+  - label: Online
+    children:
+      - {label: Widget catalog, href: /catalog}
+      - {label: My loans, href: /my/loans, access: Loan.read}

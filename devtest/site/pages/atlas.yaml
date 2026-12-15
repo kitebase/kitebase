@@ -1,0 +1,4 @@
+# The home page with a theme of the site itself (themes/atlas.yaml).
+extends: index
+title: The Town library atlas
+theme: atlas
