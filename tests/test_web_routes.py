@@ -5,7 +5,8 @@ under the base reaches the handler, the reply comes back with its status and
 type, the handler learns where the API is mounted, a POST brings its form and
 the cookies come and go, the base without a slash redirects, a NotFound is a
 404 page and a failure a 500 page. A base the configuration does not give
-mounts nothing. A signed value comes back only as it was signed, for its
+mounts nothing; at the root the pages leave the compiled client and the API where
+they are. A signed value comes back only as it was signed, for its
 purpose, in time.
 """
 from types import SimpleNamespace
@@ -45,7 +46,7 @@ def route():
     web._ROUTES.restore(saved)
 
 
-def client(framework, config):
+def client(framework, config, app_dir=None):
     app = SimpleNamespace(dispatcher=CommandDispatcher(), media=None)
     app.dispatcher.endpoints = dict(_ENDPOINTS)
     config = {'api': {'prefix': 'kitebase'}, **config}
@@ -53,11 +54,15 @@ def client(framework, config):
         from flask import Flask
         host = Flask(__name__)
         srv.register_flask(host, app, SimpleNamespace(config=config), SECRET)
+        if app_dir:
+            srv.serve_client_flask(host, app_dir, config)
         return host.test_client()
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     host = FastAPI()
     srv.register_fastapi(host, app, SimpleNamespace(config=config), SECRET)
+    if app_dir:
+        srv.serve_client_fastapi(host, app_dir, config)
     return TestClient(host, follow_redirects=False)
 
 
@@ -102,6 +107,20 @@ def test_failures_are_pages(framework):
 @pytest.mark.parametrize('framework', ['flask', 'fastapi'])
 def test_no_base_mounts_nothing(framework):
     assert client(framework, {}).get('/site/').status_code == 404
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_pages_at_the_root_leave_the_admin_and_the_api_where_they_are(framework, tmp_path):
+    (tmp_path / 'clientui').mkdir()
+    (tmp_path / 'clientui/index.html').write_text('the client', encoding='utf-8')
+    c = client(framework, {'pages': {'base': ''}, 'client': {'role': 'admin'}}, tmp_path)
+    assert body(c.get('/')) == b'<p>index </p>'
+    assert body(c.get('/about')) == b'<p>about </p>'
+    for path in ('/admin/', '/admin/app/books'):
+        r = c.get(path)
+        assert body(r) == b'the client', path
+        r.close()
+    assert c.get('/kitebase/info').headers['content-type'].startswith('application/json')
 
 
 @pytest.mark.parametrize('base', ['site', '/site/'])

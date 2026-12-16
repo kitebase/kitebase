@@ -269,6 +269,14 @@ def serve_client_fastapi(target, app_dir, config: Dict[str, Any]) -> bool:
         """StaticFiles answers 404 for a page of the client: give it index.html."""
 
         async def get_response(self, path, scope):
+            response = await self.page_or_file(path, scope)
+            # The page names the files of one build: kept by the browser, it
+            # would go on asking for those of the build before.
+            if response.headers.get('content-type', '').startswith('text/html'):
+                response.headers['Cache-Control'] = 'no-cache'
+            return response
+
+        async def page_or_file(self, path, scope):
             try:
                 response = await super().get_response(path, scope)
             except HTTPException as e:
@@ -281,4 +289,8 @@ def serve_client_fastapi(target, app_dir, config: Dict[str, Any]) -> bool:
 
     target.mount(base or '/', SinglePageApp(directory=str(directory), html=True),
                  name='kitebase_client')
+    if base:
+        # The first route that matches answers: a site at the root (kitebase.web)
+        # matches everything, so the narrower path goes before it.
+        target.routes.insert(0, target.routes.pop())
     return True

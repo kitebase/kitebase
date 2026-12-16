@@ -131,6 +131,13 @@ def test_a_page_of_the_client_gets_index_html(serve, app_dir):
     assert 'the client' in response.text
 
 
+def test_the_page_is_asked_again_at_every_visit(serve, app_dir):
+    """It names the files of one build: kept, it would ask for those of the last."""
+    _, client = serve(app_dir, ADMIN)
+    for path in ('/admin/', '/admin/app/rapportini'):
+        assert 'no-cache' in client.get(path).headers['cache-control'], path
+
+
 def test_the_application_itself_is_served_at_the_root(app_dir):
     """With `role: app` the client IS the application: nothing else at "/"."""
     flask = pytest.importorskip('flask')
