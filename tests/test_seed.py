@@ -146,6 +146,13 @@ def test_another_set_waits_to_be_asked(tmp_path, monkeypatch):
     assert rows(app, 'Order', 'reference', 'method_id') == [('A1', wt), ('A2', None)]
 
 
+def test_a_set_finds_its_codes_with_access_control_and_nobody_logged_in(tmp_path, monkeypatch):
+    app = build(tmp_path, monkeypatch, standard_files())
+    with access.holding(lambda permission: False):
+        lines, ok = seed.apply(app, seed.seed_files(app, 'bench/demo'))
+    assert ok, lines
+
+
 def test_a_local_label_is_mapped_onto_the_id_written(tmp_path, monkeypatch):
     app = build(tmp_path, monkeypatch, standard_files())
     seed.apply(app, seed.seed_files(app, 'bench/demo'))

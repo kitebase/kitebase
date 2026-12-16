@@ -41,6 +41,7 @@ import csv
 import datetime
 import decimal
 import io
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
@@ -48,6 +49,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import yaml
 from sqlalchemy import Boolean, Integer, Numeric, func
 
+from kitebase import access
 from kitebase.endpoint_db import write_values, coerce_value, require_columns, pk_field
 from kitebase.i18n import _, use_locale
 from kitebase.querybuilder import DynamicQueryBuilder
@@ -284,9 +286,11 @@ class _Run:
             raise SeedError(f"'{column}.{target_column}': {target.name} declares no "
                             f"code_field '{target_column}'")
         # `resolve`: an archived row is still the row the code names
-        query = DynamicQueryBuilder(self.session, self.app.models).build_query({
-            'table': target.name, 'select': [fk['id']], 'code': str(value),
-            'resolve': True, 'limit': 2})
+        # The installation fills its tables when there is nobody to ask yet.
+        with access.holding(lambda _: True) if self.system else nullcontext():
+            query = DynamicQueryBuilder(self.session, self.app.models).build_query({
+                'table': target.name, 'select': [fk['id']], 'code': str(value),
+                'resolve': True, 'limit': 2})
         found = [row[0] for row in self.session.execute(query)]
         if len(found) != 1:
             raise SeedError(f"'{column}.{target_column}: {value}': no {target.name} has it")
