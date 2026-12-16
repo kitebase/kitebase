@@ -1,12 +1,12 @@
-# querybuilder
+# The querybuilder on its own
 
-`kitebase/querybuilder.py` turns a query described as data, a Python dict or
-the same thing as JSON, into an SQLAlchemy statement. A web client can then
-compose its own queries, with joins, groups and aggregates, without an
-endpoint written for each one.
+One module of [kitebase](../README.md), shown outside it. In kitebase it is an internal
+piece: it turns the JSON query a list sends for its rows into SQLAlchemy, and who writes
+an application seldom meets it. To know what kitebase is, start from its
+[README](../README.md).
 
-It is the query engine of kitebase, and it also works on its own: copy the
-file into any project and it needs nothing but SQLAlchemy.
+The module, `kitebase/querybuilder.py`, also works copied into another project, where it
+needs nothing but SQLAlchemy. This directory is the example of that use.
 
 ```python
 from querybuilder import DynamicQueryBuilder
@@ -33,15 +33,10 @@ python query_examples.py       # all of them
 python query_examples.py 6     # one
 ```
 
-They cover: column lists and `*`; the operators (`like`, `in`, `between`,
-`isnull`...) in concise and verbose form; nested AND/OR groups; dates as
-periods (a day is the whole day, an upper bound includes it); filtering
-through a relationship, with no join written; inner and left joins; group by
-and having; expressions (`extract`, `case`, `julianday`, `round`); limit,
-offset and `count_query`; the result formats (tuples, records, JSON, CSV);
-and the expressions the builder refuses.
+They go from a list of columns to joins, groups, periods and filters through a
+relationship, and end with the expressions the builder refuses.
 
-## On its own, and inside kitebase
+## What it does not do alone
 
 Inside kitebase the builder answers to the application: access control on
 tables and columns, columns that never leave the server (`secret`), the text

@@ -1,148 +1,148 @@
 # Kitebase
 
-Anyone who has written software for a business has described the same field five
-times: in the table, in the model, in the endpoint, in the form, in the list. Then
-the customer asks for another one, and the five have to agree again. Most of that
-work is not the application. It is what stands before it.
+Management applications declared in YAML, and composed from plugins.
 
-With **Kitebase** you say it once, in YAML: what the tables are, and what their
-columns mean. From there it makes the SQLAlchemy models, the API, and an interface
-with a list and a form for every table, which works before you have written a page.
-Your time goes where the application is different from all the others: the rules of
-the business, in Python, and the few screens that deserve to be made by hand.
+Anyone who has written software for a business has described the same field five times:
+in the table, in the model, in the endpoint, in the form, in the list. With **Kitebase**
+you say it once, and your time goes where the application is different from all the
+others: the rules of the business, in Python, and the few screens that deserve to be
+made by hand.
 
-Nothing of what is generated is a cage. An application is a set of plugins laid one
-over the other, and each can add to what is below it, or change it, without touching
-its files: a column on someone else's table, a tab in someone else's form. It is the
-idea of systems such as Odoo, Drupal and WordPress, in a library you can read.
+**Pre-beta**: the first application has been in production since November 2026, and
+others are being built on it to go there.
 
-The name says the same thing: the library is the base that holds the string, and each
-application is a kite, free to fly its own way while staying tied to it.
+## What it looks like
 
-## What you can make with it
+A plugin declares a table. The types say what a column *is*, not only how it is stored:
 
-- **A management application**: customers, orders, projects, whatever an office keeps
-  track of, with its users, its roles and its printed documents.
-- **The admin of something that exists**, inside a Flask or a FastAPI application that has
-  its own pages and needs somewhere to look after its data.
-- **A site over the same data**, public or for who logs in, or exported as static files:
-  the [website](https://github.com/kitebase/kitebase-commons/blob/main/plugins/website/README.md)
-  plugin, which has a
-  [tutorial](https://github.com/kitebase/kitebase-commons/blob/main/plugins/website/TUTORIAL.md)
-  of its own.
+```yaml
+# customers/model.yaml
+tables:
+  Customer:
+    columns:
+      - { name: id, type: ID }
+      - { name: name, type: Description }
+      - { name: credit_limit, type: Money }
+```
 
-You do not start from the bare library. The
-[shared plugins](https://github.com/kitebase/kitebase-commons) bring partners, products,
-documents, mail, printing, a CRM, and you take the ones you want.
+Another plugin, which knows the first but does not touch its files, adds to it:
 
-## When it is not for you
+```yaml
+# garage/model.yaml
+tables:
+  Customer:
+    columns:
+      - { name: plate, type: UpperCode, label: Number plate, $after: name }
+```
 
-The interface is the one a management application needs, lists and forms that are quick
-to work in: for a product whose screens are its reason to exist, the part that kitebase
-gives you is the part you would throw away. And it is young: what is there is in use,
-what is missing is said below.
+Kitebase merges the two and writes the SQLAlchemy models, as a source file you can open,
+read and step through:
 
-## Status
+```python
+class Customer(Base):
+    __tablename__ = 'customer'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    plate: Mapped[str] = mapped_column(CaseString(length=32, case='upper'), index=True, nullable=True)
+    credit_limit: Mapped[Decimal] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
+```
 
-Version 0.x, under active development: APIs may still change. The first real
-application built on it has been in production since November 2026.
+The table has its API, its list and its form already, with the number plate in both.
+Pages, menus, roles and help compose in the same way. Below, the list belongs to the
+plugin of the partners; the *Docs* column, the activities and the documents come from
+others:
 
-Built and in use: model generation and `db-sync`, the plugin merge, lists and
-forms with their child collections, cards and boards, the querybuilder, roles
-and permissions with record rules, translated help and manual, media files,
-export, the `check` diagnostics and the inspector.
+![The list of partners, with the activities of the selected one](docs/images/partners.png)
 
-Not built yet: a state machine with declared transitions, multi-tenancy, an
-audit trail, calendar and gantt views.
+## Working in it
+
+Pages open one on top of the other. You are writing an opportunity and the customer is
+not there: you open the customers, add the new one, pick it, and you are back where you
+were, with what you had already written.
+
+![A customer created on the way, without leaving the opportunity](docs/images/pages.gif)
+
+The same rows can be a table, cards or a board:
+
+![The board of the opportunities](docs/images/board.png)
+
+## What is already there
+
+Plugins are made to be shared, and the
+[shared ones](https://github.com/kitebase/kitebase-commons) cover a good part of what an
+office needs. You take what you want:
+
+- **partners, products, tax codes**, the base of a management application;
+- **CRM, projects and hours, activities** on any record;
+- **a document archive**, which also works on its own;
+- **roles and permissions**, down to the single row and column;
+- **printing, mail, settings**, and edits by two people that do not overwrite each other;
+- **a site** over the same data, public or behind a login.
+
+Kitebase runs as an application of its own, or as the admin inside an existing Flask or
+FastAPI one.
+
+## Seeing inside
+
+What is declared in many places has to be readable in one. `kitebase inspector` opens, in
+the browser, the application as it is once its plugins are composed:
+
+![A column in the inspector: what it is, who wrote it, the types it comes from](docs/images/inspector.png)
+
+Take a column: here is what it ended up being, the plugin, the file and the line that
+wrote it, and the chain of types it inherits from, one click from your editor. It is the
+same for every page, view, menu entry and role. You can look at a page as a given role
+receives it, with what that role may not see already taken out, read what each key of the
+YAML means and where it is used, and go through the endpoints with their documentation.
+
+The mistakes are there too, with their place: they are the ones `kitebase check` reports
+from the command line. The inspector only reads, and never touches the database.
+
+## Where it stands
+
+The mechanisms are in place and in use. Until the beta a minor version may ask you to
+change something, and the [CHANGELOG](CHANGELOG.md) says what. From the beta on, a name
+that changes will keep working for one more minor version.
+
+Not there yet: sales documents and accounting, which are in the works, a state machine
+with declared transitions, multi-tenancy, an audit trail, calendar and gantt views, a
+queue for long work. `db-sync` aligns the database without
+dropping anything on its own, but a renamed column is yours to move. The interface is
+made for working, with lists and forms: a product that lives by its own screens would
+throw most of it away.
+
+Kitebase is written by one developer, who has been making business software since the
+MS-DOS and dBASE days. There is no community yet.
 
 ## Try it
 
-With [uv](https://docs.astral.sh/uv/), and nothing cloned:
-
-```bash
-uvx --from "kitebase @ git+https://github.com/kitebase/kitebase" kitebase new hello
-cd hello
-uv sync
-uv run kitebase db-sync      # create the database from the YAML schema
-uv run server_flask.py       # the API on http://localhost:8300, admin/admin
-```
-
-The admin client, the shared plugins and a library you can edit need the
-workstation: [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) walks the whole
-road from an empty machine, and every step of it has been tried.
-
-## The three repositories
-
-| repository | on disk | what it is |
-|---|---|---|
-| [kitebase](https://github.com/kitebase/kitebase) | `server/` | the library: plugins, model generation, dispatcher, CLI |
-| [kitebase-ui](https://github.com/kitebase/kitebase-ui) | `client/` | the client library and the generic shell (Svelte 5) |
-| [kitebase-commons](https://github.com/kitebase/kitebase-commons) | `commons/` | shared plugins: a vocabulary of types, mixins, the party model |
-
-## How it works
-
-Schema and interface are declared, the server makes of them models and descriptors, and
-one client draws what the descriptors say. Piece by piece:
-
-- **Plugins.** An application is a list of plugin roots in `config.yaml`. Each
-  plugin brings YAML (tables, pages, menus) and Python (endpoints, behaviours),
-  and the plugins are merged in dependency order: a plugin extends another
-  without editing it.
-- **The schema.** Tables are declared in `model.yaml`, with types that say what
-  a column is (`Money`, `UpperCode`), not only how it is stored. The models are
-  generated from it, and `kitebase db-sync` aligns the database without ever
-  dropping data.
-- **The interface is data.** Pages, forms and menus are descriptors the server
-  sends; every table has a list and a form before anyone writes one, and a page
-  declared in YAML replaces or extends the generated one.
-- **One dispatcher.** Everything except login goes through
-  `POST /kitebase/endpoint/{op}`: the built-in CRUD and queries, and the
-  operations a plugin declares with `@endpoint`.
-- **The querybuilder.** A JSON query language the client can use to ask for
-  joins, filters and aggregations, translated to SQLAlchemy on the server.
-- **The client.** The shell is generic: it draws what the descriptors say, and
-  compiles in the `.svelte` components the plugins bring. `kitebase dev` runs it
-  against an application; `kitebase build-client` compiles it into the
-  application, which then serves client and API from one origin.
-- **Access.** The core calls a guard on every door to the data and derives the
-  permissions from the schema; the `acl` plugin of kitebase-commons brings the
-  roles, the record rules and the permissions on columns. Without it, every
-  authenticated user can do everything.
-- **The inspector.** `kitebase inspector` shows the application as it runs:
-  where each column is written, plugin by plugin and line by line, the types,
-  the meaning of every YAML key, the endpoints and what `check` reports.
-- **Two frameworks.** The same routes on Flask and on FastAPI; an application
-  installs the one it serves with, `kitebase[flask]` or `kitebase[fastapi]`.
-
-## Working on kitebase itself
+The demo puts the shared plugins together. With git, [uv](https://docs.astral.sh/uv/),
+Node 22.17 and pnpm:
 
 ```bash
 mkdir kitebase && cd kitebase
-git clone https://github.com/kitebase/kitebase.git         server
-git clone https://github.com/kitebase/kitebase-ui.git      client
-git clone https://github.com/kitebase/kitebase-commons.git commons
+git clone https://github.com/kitebase/kitebase          server
+git clone https://github.com/kitebase/kitebase-ui       client
+git clone https://github.com/kitebase/kitebase-commons  commons
+git clone https://github.com/claudiodriussi/andrep      andrep    # prints the reports
 
-cd server
-uv sync --all-extras         # the library, editable, with the tests and both frameworks
-uv run pytest
-cd devtest
-uv run kitebase dev          # the library's bench, with its client
+(cd client && pnpm install)
+cd commons/demo && uv sync
+uv run kitebase dev          # http://localhost:5301, admin / admin
 ```
 
-GETTING_STARTED § 1 explains the layout, and § 5 how a workstation is verified.
+Then [Getting Started](docs/GETTING_STARTED.md) walks from here to an application of your
+own.
 
-## Documentation
+## More
 
-- [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md): from an empty machine to an
-  application with its client and the shared plugins.
-- [docs/PLUGIN_MODEL.md](docs/PLUGIN_MODEL.md): how plugins declare the data
-  model, the interface and the menu, and how the merge composes them.
-- [docs/APPLICATION.md](docs/APPLICATION.md): the anatomy of an application,
-  its bootstrap, entry points and servers.
-- [docs/PATTERNS.md](docs/PATTERNS.md): recurring requests and the form kitebase
-  answers them with: the problem, the form, an example, what to avoid.
-- [CHANGELOG.md](CHANGELOG.md): one entry per release.
+- [PLUGIN_MODEL](docs/PLUGIN_MODEL.md): what a plugin can declare, and how the merge works.
+- [APPLICATION](docs/APPLICATION.md): the files of an application, its commands, its servers.
+- [PATTERNS](docs/PATTERNS.md): recurring requests, and the form kitebase answers them with.
+- [kitebase-ui](https://github.com/kitebase/kitebase-ui), the client in Svelte 5, and
+  [kitebase-commons](https://github.com/kitebase/kitebase-commons), the shared plugins.
 
-## License
+The name: the library is the base that holds the string, and each application is a kite,
+free to fly its own way while staying tied to it.
 
 MIT, see [LICENSE](LICENSE).
