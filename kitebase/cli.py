@@ -673,7 +673,8 @@ examples:
         'help',
         help='Write the guide of a page as a standalone HTML file',
     )
-    p.add_argument('page_id', help='The page of a menu entry (e.g. book_list), or @manual for all of them')
+    p.add_argument('page_id', help='The page of a menu entry (e.g. book_list), '
+                                        'about/<plugin>, or @manual for all of them')
     p.add_argument('--lang', default='en', metavar='LANG',
                    help='Language of the guide (default: en); what is not translated stays English')
     p.add_argument('-o', '--output', metavar='PATH',
@@ -934,12 +935,15 @@ def run_cli(app: Any, args: argparse.Namespace, output_dir: Path = Path('.')) ->
                output_dir / 'pages' / f'{args.page_id}.yaml')
 
     elif args.command == 'help':
-        from kitebase.help import help_manual, help_merge, render_html, render_manual
+        from kitebase.help import (ABOUT, help_about, help_manual, help_merge, render_html,
+                                   render_manual)
         if args.lang != 'en':
             app.plugins.load_all_locales()
         try:
             if args.page_id == '@manual':
                 rendered = render_manual(app, help_manual(app, args.lang))
+            elif args.page_id.startswith(ABOUT):
+                rendered = render_html(app, help_about(app, args.page_id[len(ABOUT):], args.lang))
             else:
                 rendered = render_html(app, help_merge(app, args.page_id, args.lang))
         except ValueError as e:

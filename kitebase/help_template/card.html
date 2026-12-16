@@ -11,7 +11,8 @@
 <h{{ c.h[0] }} id="{{ c.p }}top">{{ c.title }}</h{{ c.h[0] }}>
 {% for text in prelude %}{{ text | safe }}{% endfor %}
 {% for text in c.intro %}{{ text | safe }}{% endfor %}
-{% if c.index | length > 1 %}<nav aria-label="{{ _('Contents') }}">
+{% if c.abouts %}<p class="about">{{ _('What it is for') }}: {{ c.abouts | join(', ') | safe }}</p>
+{% endif %}{% if c.index | length > 1 %}<nav aria-label="{{ _('Contents') }}">
 <ul>
 {% for s in c.index %}<li><a href="#{{ s.id }}">{{ s.title }}</a>{% if s.subs %}
 <ul>{% for sub in s.subs %}<li><a href="#{{ sub.id }}">{{ sub.title }}</a></li>{% endfor %}</ul>{% endif %}</li>

@@ -26,13 +26,13 @@ import html
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, List, Optional, Set
+from typing import Any, Callable, Dict, Iterator, List, Optional, Set, Tuple
 
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PrefixLoader, select_autoescape
 from markdown_it import MarkdownIt
 
 from kitebase import help_texts
-from kitebase.i18n import _, _f, use_locale
+from kitebase.i18n import _, _f, current_locale, use_locale
 from kitebase.media import MediaError, parse_size
 from kitebase.pages import (BUTTON, COLLECTION, LIST_TYPES, can_open, field_from_column, load_page,
                             lookup_page, restrict_page)
@@ -129,6 +129,8 @@ class HelpDoc:
     parts: Dict[str, List[HelpItem]] = field(default_factory=dict)
     how: List[HelpHow] = field(default_factory=list)
     see_also: List[str] = field(default_factory=list)
+    # What the plugins of the page are for: the name of each and the title of its text
+    abouts: List[Tuple[str, str]] = field(default_factory=list)
     screens: List[str] = field(default_factory=list)
     # Where each screen is told in the page
     anchors: Dict[str, str] = field(default_factory=dict)
@@ -581,7 +583,88 @@ def help_merge(app: Any, page_id: str, lang: str = help_texts.SOURCE,
         merge.screen(page_id)
         merge.grid_columns()
         merge.prune()
+    doc.abouts = [(p, help_about(app, p, lang).title) for p in abouts_of(app, doc)]
     return doc
+
+
+# ── What a plugin is for ────────────────────────────────────────────────────
+
+ABOUT = 'about/'
+
+
+def _brings(app: Any, page_id: str) -> List[str]:
+    """Whose a page is: the plugin that declares it, then the one of its table."""
+    page = load_page(app, page_id) or {}
+    table = app.tables.get(_model_of(page.get('content') or page) or '')
+    owners = (page.get('$plugin'), table.attributes.get('$plugin') if table else None)
+    return list(dict.fromkeys(o for o in owners if o))
+
+
+def _plugins_in(node: Any) -> Set[str]:
+    """The plugins that put something in a page: a command, a column, a panel."""
+    if isinstance(node, dict):
+        own = {node['$plugin']} if isinstance(node.get('$plugin'), str) else set()
+        return own.union(*(_plugins_in(v) for v in node.values()))
+    if isinstance(node, list):
+        return set().union(*(_plugins_in(v) for v in node))
+    return set()
+
+
+def abouts_of(app: Any, doc: HelpDoc) -> List[str]:
+    """The plugins a guide is made of, among those that say what they are for: first
+    whose the page is, then who adds to its screens or to the fields it tells."""
+    found: Set[str] = set()
+    for screen in doc.screens:
+        page = load_page(app, screen)
+        if page is not None and doc.for_user:       # what they may not use adds nothing
+            restrict_page(app, page)
+        found |= _plugins_in(page)
+    for told in doc.all_fields():
+        table, _sep, name = told.key.partition('.')
+        columns = app.tables[table].effective_columns if table in app.tables else []
+        found.update(c.attributes.get('$plugin') for c in columns if c.name == name)
+    first = _brings(app, doc.root)
+    ordered = first + [p for p in app.plugins.sorted if p in found and p not in first]
+    return [p for p in ordered if help_texts.about(app, p)]
+
+
+def _abouts_for(app: Any, tree: Dict[str, Any], whole: Dict[str, Any]) -> List[str]:
+    """The plugins a manual tells, all those that say what they are for: the ones with
+    pages in the menu in its order, then the others, which add to somebody else's.
+    Out is only the one whose pages are in the menu and not in the menu of the reader."""
+    def brought(nodes: List[Dict[str, Any]]) -> List[str]:
+        out: List[str] = []
+        for node in nodes:
+            if isinstance(node.get('panel'), str):
+                out += _brings(app, node['panel'])
+            out += brought(node.get('children') or [])
+        return out
+
+    mine = list(dict.fromkeys(brought(tree.get('items') or [])))
+    closed = set(brought(whole.get('items') or [])) - set(mine)
+    rest = [p for p in app.plugins.sorted if p not in mine and p not in closed]
+    return [p for p in mine + rest if help_texts.about(app, p)]
+
+
+def help_about(app: Any, plugin: str, lang: str = help_texts.SOURCE) -> HelpDoc:
+    """The text of a plugin as a guide of its own, reached as `about/<plugin>`.
+
+    Raises:
+        ValueError: if the plugin is not here, or says nothing of itself
+    """
+    text = help_texts.about(app, plugin, lang)
+    if text is None:
+        raise ValueError(f"No plugin '{plugin}' with a help/en/about.md")
+    title, body = _headed(text, _humanize(plugin))
+    return HelpDoc(root=f'{ABOUT}{plugin}', title=title, lang=lang, intro=[body])
+
+
+def _headed(text: str, default: str) -> Tuple[str, str]:
+    """The title of a text written by hand, its first heading, and what follows."""
+    lines = text.strip().splitlines()
+    if lines and lines[0].startswith('# '):
+        return lines[0][2:].strip(), '\n'.join(lines[1:]).strip()
+    return default, text.strip()
 
 
 def guide_root(app: Any, stack: List[str]) -> str:
@@ -637,12 +720,14 @@ class _Links:
     open stays text, silently."""
 
     def __init__(self, app: Any, cards: List['_Card'], beside: bool,
-                 appendices: Set[str] = frozenset()):
+                 appendices: Set[str] = frozenset(), abouts: Set[str] = frozenset()):
         self.app = app
         self.cards = cards
         self.beside = beside
         # The appendices in the page: `[[appendix/<name>]]` leads to them
         self.appendices = appendices
+        # The texts of the plugins in the page, for `[[about/<plugin>]]`
+        self.abouts = abouts
         self.for_user = any(c.doc.for_user for c in cards)
         self.warnings: List[str] = []
         self.external: Set[str] = set()
@@ -684,6 +769,8 @@ class _Links:
             if name in self.appendices:
                 return f'<a href="#appendix-{html.escape(name, quote=True)}">{html.escape(text or name)}</a>'
             return html.escape(text or name)
+        if ref.startswith(ABOUT):
+            return self.about(ref, text)
         target = self.resolve(ref)
         if target is None:
             self.warnings.append(f"Link to '{ref}': no such page, table or column")
@@ -693,6 +780,23 @@ class _Links:
             return html.escape(text or default)
         return (f'<a href="{html.escape(href, quote=True)}" '
                 f'data-help="{html.escape(ref, quote=True)}">{html.escape(text or default)}</a>')
+
+
+    def about(self, ref: str, text: Optional[str]) -> str:
+        plugin = ref[len(ABOUT):]
+        try:
+            title = text or help_about(self.app, plugin, current_locale()).title
+        except ValueError as e:
+            self.warnings.append(f"Link to '{ref}': {e}")
+            return html.escape(text or plugin)
+        if plugin in self.abouts:
+            href = f'#about-{plugin}'
+        elif self.beside:
+            href = f'{ref}.html'
+        else:
+            return html.escape(title)
+        return (f'<a href="{html.escape(href, quote=True)}" '
+                f'data-help="{html.escape(ref, quote=True)}">{html.escape(title)}</a>')
 
 
 def _markdown(links: _Links) -> MarkdownIt:
@@ -780,6 +884,8 @@ class HelpManual:
     title: str
     lang: str
     intro: List[str] = field(default_factory=list)
+    # What the plugins are for, the ones of the menu first
+    abouts: List[HelpDoc] = field(default_factory=list)
     sections: List[ManualSection] = field(default_factory=list)
     appendices: List[Appendix] = field(default_factory=list)
     # The cards of the pages the others link to, which no menu entry opens
@@ -825,18 +931,13 @@ def _appendix(app: Any, name: str, lang: str) -> Optional[Appendix]:
     text = help_texts.discourse(app, f'appendix/{name}', lang)
     if not text:
         return None
-    lines = text.strip().splitlines()
-    title = _humanize(name)
-    if lines and lines[0].startswith('# '):
-        title = lines[0][2:].strip()
-        lines = lines[1:]
-    return Appendix(f'appendix-{name}', title, '\n'.join(lines).strip())
+    return Appendix(f'appendix-{name}', *_headed(text, _humanize(name)))
 
 
 def help_manual(app: Any, lang: str = help_texts.SOURCE, for_user: bool = False,
                 root: Optional[str] = None, cards: bool = True) -> HelpManual:
-    """The manual: the tree of the menu with the card of every entry, the texts
-    of the application and of its groups, the appendices, and at the end the cards
+    """The manual: what its plugins are for, the tree of the menu with the card of every
+    entry, the texts of the application and of its groups, the appendices, and at the end the cards
     of the pages the others lead to that no entry opens. A screen is told once, in
     the first card that reaches it; the others point to it.
 
@@ -851,6 +952,8 @@ def help_manual(app: Any, lang: str = help_texts.SOURCE, for_user: bool = False,
     told: Set[str] = set()
     with use_locale(lang):
         tree = menu_tree(app, root or _app_default_root(app), for_user) or {}
+        whole = (menu_tree(app, root or _app_default_root(app), False) or {}) if for_user else tree
+        manual.abouts = [help_about(app, p, lang) for p in _abouts_for(app, tree, whole)]
         intro = help_texts.discourse(app, 'index', lang)
         if intro:
             manual.intro.append(intro.strip())
@@ -965,6 +1068,7 @@ def _card(card: _Card, links: _Links, md: MarkdownIt, tr: Callable[[str], str],
         'h': [min(level + n, 6) for n in range(4)],
         'title': _(doc.title),
         'intro': [text(t) for t in doc.intro],
+        'abouts': [links.anchor(f'{ABOUT}{p}', title) for p, title in doc.abouts] if index else [],
         'index': contents,
         'commands': commands(doc.commands),
         'groups': [group(g) for g in doc.groups],
@@ -1017,7 +1121,8 @@ def render_manual(app: Any, manual: HelpManual, today: Optional[str] = None) -> 
         cards += [_Card(doc, f'{doc.root}-', 2) for doc in manual.others]
         head = not cards
         links = _Links(app, cards, beside=head,
-                       appendices={a.id.partition('-')[2] for a in manual.appendices})
+                       appendices={a.id.partition('-')[2] for a in manual.appendices},
+                       abouts=set() if head else {d.root[len(ABOUT):] for d in manual.abouts})
         md = _markdown(links)
         by_root = {c.doc.root: c for c in cards}
 
@@ -1046,6 +1151,11 @@ def render_manual(app: Any, manual: HelpManual, today: Optional[str] = None) -> 
                 i += 1
             return nodes
 
+        # Under the title of its chapter: the headings of the text go one level down
+        abouts = [{'id': d.root.replace('/', '-'), 'title': d.title, 'link': links.anchor(d.root, d.title),
+                   'html': text(re.sub(r'^(#{1,5} )', r'#\1', d.intro[0], flags=re.M))}
+                  for d in manual.abouts]
+
         version = (getattr(app.plugins, 'config', None) or {}).get('version')
         values = {
             'card': None,
@@ -1054,6 +1164,7 @@ def render_manual(app: Any, manual: HelpManual, today: Optional[str] = None) -> 
                 'date': today or app_today().isoformat(),
                 'version': version,
                 'intro': [text(t) for t in manual.intro],
+                'abouts': abouts,
                 'toc': toc(1, 0),
                 'sections': sections,
                 'appendices': [{'id': a.id, 'title': a.title, 'html': text(a.text)}

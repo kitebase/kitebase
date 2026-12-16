@@ -227,6 +227,20 @@ def discourses(app: Any, name: str, lang: str = SOURCE) -> List[str]:
     return texts
 
 
+def about(app: Any, plugin: str, lang: str = SOURCE) -> Optional[str]:
+    """What a plugin is for, told to who uses it: its own `help/<lang>/about.md`, the
+    English without a translation, None without either. Its README links to it, so
+    that who installs the plugin and who uses it read one text."""
+    found = app.plugins.plugins.get(plugin)
+    if found is None:
+        return None
+    for language in (lang, SOURCE):
+        path = help_dir(found) / language / 'about.md'
+        if path.is_file():
+            return path.read_text(encoding='utf-8')
+    return None
+
+
 def appendix_names(app: Any, lang: str = SOURCE) -> List[str]:
     """The appendices written by hand, in the order the layers bring them."""
     names: List[str] = []

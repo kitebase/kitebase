@@ -9,7 +9,7 @@ from kitebase import access
 from kitebase.errors import Invalid, NotFound
 from kitebase.app import App
 from kitebase.endpoint_help import get_help
-from kitebase.help import (BESIDE, INSIDE, SELECTING, guide_root, help_manual, help_merge,
+from kitebase.help import (BESIDE, INSIDE, SELECTING, guide_root, help_about, help_manual, help_merge,
                            render_html, render_manual)
 from kitebase.i18n import use_locale
 from kitebase.outbound import SERVER, policy_of
@@ -781,3 +781,79 @@ def test_an_application_stylesheet_extends_the_core(written, tmp_path):
     written.plugins.config['help_templates'] = 'help/templates'
     page = render_html(written, help_merge(written, 'doc_list')).html
     assert 'h1 { color: red; }' in page and '--link:' in page
+
+
+# ── What a plugin is for ────────────────────────────────────────────────────
+
+@pytest.fixture
+def told(app, tmp_path):
+    """A plugin that says what it is for, in two languages."""
+    for lang, text in (('en', '# Documents\n\nWhy one keeps them.\n\n## A day\n\nFrom [[doc_list]].\n'),
+                       ('it', '# I documenti\n\nPerché si tengono.\n')):
+        folder = tmp_path / 'plugins' / 'bench' / 'help' / lang
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / 'about.md').write_text(text, encoding='utf-8')
+    return app
+
+
+def test_the_text_of_a_plugin_is_a_guide_of_its_own(told, served):
+    result = get_help({'ref': 'about/bench'})['data']
+    assert result['title'] == 'Documents' and 'Why one keeps them.' in result['html']
+    assert 'data-help="doc_list"' in result['html']
+    assert help_about(told, 'bench', 'it').title == 'I documenti'
+    for gone in ('about/nobody', 'about/../bench'):
+        with pytest.raises(NotFound):
+            get_help({'ref': gone})
+
+
+def test_the_guide_of_a_page_leads_to_what_its_plugin_is_for(told, served):
+    assert 'data-help="about/bench"' in get_help({'stack': ['doc_list']})['data']['html']
+    assert help_merge(told, 'doc_list', 'it').abouts == [('bench', 'I documenti')]
+
+
+def test_a_plugin_that_says_nothing_leaves_the_guide_as_it_is(app):
+    assert help_merge(app, 'doc_list').abouts == []
+    page = render_manual(app, help_manual(app)).html
+    assert 'What it is for' not in page
+
+
+def test_the_manual_opens_with_what_its_plugins_are_for(told, served):
+    manual = help_manual(told)
+    assert [d.title for d in manual.abouts] == ['Documents']       # once, for two entries
+    page = render_manual(told, manual).html
+    assert 'href="#about-bench"' in page and page.index('id="about-bench"') < page.index('id="doc_list-top"')
+    assert '<h3>A day</h3>' in page                                 # under the title of the chapter
+    home = get_help({'stack': []})['data']['html']
+    assert 'data-help="about/bench"' in home and 'Why one keeps them.' not in home
+
+
+def test_the_manual_of_a_user_tells_the_plugins_they_can_open(told, served):
+    served('Owner.read')
+    assert [d.root for d in help_manual(told, for_user=True).abouts] == ['about/bench']
+    served('Doc.read', 'Owner.read')
+    assert help_manual(told, for_user=True).abouts == []
+
+
+@pytest.fixture
+def added(told, tmp_path, monkeypatch):
+    """Two small plugins over the first: one adds a column, the other only a rule."""
+    for name, model in (('extra', {'tables': {'Doc': {'columns': [
+            {'name': 'shelf', 'type': 'String', 'length': 10, 'help': 'Where it stands.'}]}}}), ('quiet', None)):
+        folder = tmp_path / 'plugins' / name
+        (folder / 'help' / 'en').mkdir(parents=True)
+        (folder / 'config.yaml').write_text(yaml.safe_dump(
+            {'name': name, 'version': '0.0.1', 'depends_on': ['bench']}), encoding='utf-8')
+        if model:
+            (folder / 'model.yaml').write_text(yaml.safe_dump(model), encoding='utf-8')
+            (folder / 'pages.yaml').write_text(yaml.safe_dump({'pages': {'doc_list': {'content': {
+                'columns': [{'field': 'shelf'}]}}}}), encoding='utf-8')
+        (folder / 'help' / 'en' / 'about.md').write_text(f'# The {name} one\n\nWords.\n', encoding='utf-8')
+    app = load(tmp_path, monkeypatch)
+    monkeypatch.setattr(kitebase.utils, 'get_app', lambda: app)
+    return app
+
+
+def test_a_plugin_that_adds_a_field_is_told_with_the_page_and_in_the_manual(added):
+    # Whose the page is comes first, then who adds to it; one that touches no page is not there
+    assert [p for p, _title in help_merge(added, 'doc_list').abouts] == ['bench', 'extra']
+    assert [d.root for d in help_manual(added).abouts] == ['about/bench', 'about/extra', 'about/quiet']

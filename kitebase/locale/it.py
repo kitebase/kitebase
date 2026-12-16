@@ -54,6 +54,7 @@ register_translations('it', {
     'Commands':                         'Comandi',
     'Fields':                           'Campi',
     'See also':                         'Vedi anche',
+    'What it is for':                   'A cosa serve',
     'Inside the form':                  'Dentro la scheda',
     'When you select a row':            'Quando selezioni una riga',
     'Beside the list':                  'Accanto alla lista',

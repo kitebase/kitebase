@@ -7,13 +7,13 @@ work by themselves, and the client intercepts the links that carry `data-help`
 by sending their value back here as `ref`.
 """
 import logging
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import kitebase.utils
 from kitebase import access
 from kitebase.endpoints import FileResult, endpoint
 from kitebase.errors import Invalid, NotFound
-from kitebase.help import (focus_anchor, guide_root, help_manual, help_merge, render_html,
+from kitebase.help import (ABOUT, HelpDoc, focus_anchor, guide_root, help_about, help_manual, help_merge, render_html,
                            render_manual, target_page)
 from kitebase.i18n import _, current_locale
 from kitebase.pages import load_page, page_permissions
@@ -31,7 +31,7 @@ def get_help(data: Dict[str, Any]) -> Dict[str, Any]:
                that tells the top (`help.guide_root`); empty, the head of the
                manual, for the home
         ref:   instead of `stack`, what a link of a guide points to: a page,
-               `Table` or `Table.column`
+               `Table`, `Table.column`, or `about/<plugin>`, what a plugin is for
         focus: where to open it, a field (`Book.title`) or a screen; by default
                the top of the stack, or the reference
 
@@ -45,6 +45,12 @@ def get_help(data: Dict[str, Any]) -> Dict[str, Any]:
     stack = data.get('stack')
     ref = data.get('ref')
     focus = data.get('focus')
+    if isinstance(ref, str) and ref.startswith(ABOUT):
+        # A text and no more, like the appendices: open to who has logged in
+        try:
+            return _answer(app, help_about(app, ref[len(ABOUT):], current_locale()), None)
+        except ValueError as e:
+            raise NotFound(str(e)) from e
     if isinstance(ref, str) and ref:
         root = target_page(app, ref)
         if root is None:
@@ -63,14 +69,17 @@ def get_help(data: Dict[str, Any]) -> Dict[str, Any]:
     for permission in page_permissions(app, root) or []:
         access.check(permission)
 
-    doc = help_merge(app, root, current_locale(), for_user=True)
+    return _answer(app, help_merge(app, root, current_locale(), for_user=True), focus)
+
+
+def _answer(app: Any, doc: HelpDoc, focus: Optional[str]) -> Dict[str, Any]:
     rendered = render_html(app, doc)
     for warning in rendered.warnings:
-        logger.warning('[help] %s: %s', root, warning)
+        logger.warning('[help] %s: %s', doc.root, warning)
     return {'status': 'success', 'code': 200, 'data': {
         'html': rendered.html,
         'title': _(doc.title),
-        'root': root,
+        'root': doc.root,
         'anchor': focus_anchor(doc, focus),
     }}
 

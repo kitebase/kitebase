@@ -16,17 +16,33 @@
 {% if not manual.head %}<p class="meta">{{ manual.date }}{% if manual.version %} - {{ _('version') }} {{ manual.version }}{% endif %} - {{ lang }}</p>
 {% endif %}{% endblock %}
 {% for text in manual.intro %}{{ text | safe }}{% endfor %}
+{% if manual.head and manual.abouts %}<section class="abouts">
+<h2>{{ _('What it is for') }}</h2>
+<ul>
+{% for a in manual.abouts %}<li>{{ a.link | safe }}</li>
+{% endfor %}</ul>
+</section>
+{% endif %}
 {% macro toc_list(nodes) %}<ul>
 {% for n in nodes %}<li><a href="#{{ n.id }}">{{ n.title }}</a>{% if n.subs %}
 {{ toc_list(n.subs) }}{% endif %}</li>
 {% endfor %}</ul>
 {% endmacro %}
 {% block toc %}<nav class="toc" aria-label="{{ _('Contents') }}">
+{% if manual.abouts and not manual.head %}<ul>
+{% for a in manual.abouts %}<li><a href="#{{ a.id }}">{{ a.title }}</a></li>
+{% endfor %}</ul>
+{% endif %}
 {{ toc_list(manual.toc) }}{% if manual.appendices %}<ul>
 {% for a in manual.appendices %}<li><a href="#{{ a.id }}">{{ a.title }}</a></li>
 {% endfor %}</ul>{% endif %}{% if manual.others %}<ul><li><a href="#others">{{ _('Other pages') }}</a></li></ul>{% endif %}
 </nav>
 {% endblock %}
+{% if not manual.head %}{% for a in manual.abouts %}<section class="about-plugin" id="{{ a.id }}">
+<h2>{{ a.title }}</h2>
+{{ a.html | safe }}
+</section>
+{% endfor %}{% endif %}
 {% for s in manual.sections %}
 {% if s.card %}{{ cards.card(s.card, s.texts) }}
 {% else %}<section class="menu-group" id="{{ s.id }}">
