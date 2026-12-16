@@ -241,26 +241,31 @@
     {
      "name": "address",
      "type": "String",
+     "label": "Address",
      "$plugin": "common"
     },
     {
      "name": "city",
      "type": "String",
+     "label": "City",
      "$plugin": "common"
     },
     {
      "name": "state",
      "type": "ShortStr",
+     "label": "Province or state",
      "$plugin": "common"
     },
     {
      "name": "zip",
      "type": "ShortStr",
+     "label": "Postal code",
      "$plugin": "common"
     },
     {
      "name": "country",
      "type": "String",
+     "label": "Country",
      "$plugin": "common"
     }
    ],
