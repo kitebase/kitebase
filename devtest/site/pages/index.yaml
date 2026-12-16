@@ -61,7 +61,7 @@ content:
                 content:
                   - type: card
                     elevation: floating
-                    icon: chat
+                    icon: message-square
                     title: Reading groups
                     text: Every Thursday evening, a book and a conversation.
                     href: /about
@@ -77,7 +77,7 @@ content:
                 title: Find us
                 text: In the old town, open **Monday to Saturday**; the entrance is on the square.
           - content:
-              - {type: card, icon: bolt, tone: primary, title: Fast loans, text: Borrow at the self-service desk.}
+              - {type: card, icon: zap, tone: primary, title: Fast loans, text: Borrow at the self-service desk.}
           - content:
               - type: cite
                 text: The only thing you absolutely have to know is the location of the library.

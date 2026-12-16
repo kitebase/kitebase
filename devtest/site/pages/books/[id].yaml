@@ -37,7 +37,7 @@ content:
 
 aside:
   - type: card
-    icon: swap
+    icon: arrow-left-right
     title: Back to the shelf
     text: Every English book of the library.
     href: "/#shelf"

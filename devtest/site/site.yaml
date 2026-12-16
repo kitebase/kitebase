@@ -29,4 +29,5 @@ footer_links:
   - label: Online
     children:
       - {label: Widget catalog, href: /catalog}
+      - {label: Icons, href: /icons}
       - {label: My loans, href: /my/loans, access: Loan.read}

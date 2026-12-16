@@ -1,0 +1,11 @@
+# Finding the name of an icon. Lucide is there with the plugin; a set put in
+# site/icons/ (bi.json is Bootstrap's) shows here under its prefix.
+title: Icons
+
+content:
+  - type: section
+    width: wide
+    content:
+      - type: richtext
+        text: "# Icons"
+      - type: icons

@@ -11,6 +11,8 @@ devtest/data
 devtest/secrets/
 devtest/media/
 devtest/dms-index/
+# sets of icons being tried on the site
+devtest/site/icons/*.json
 # the compiled client, built by `pnpm build` in the client repository
 devtest/clientui/
 devtest/model*.py

@@ -30,7 +30,7 @@ aside:
     text: "12 Example Street, Townsville. Bus 4 stops at the door."
     tone: muted
   - type: card
-    icon: chat
+    icon: message-square
     title: Ask the desk
     text: Questions about loans, the reading room or the events.
     href: /events
