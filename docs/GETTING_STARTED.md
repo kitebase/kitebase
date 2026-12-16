@@ -1,8 +1,17 @@
 # Getting Started
 
-How to put Kitebase on your machine, write an application that runs against your
-own sources, and compile the client it is served with — starting from nothing but
-git, Node and uv.
+At the end of this page you will have an application of your own running on your
+machine: a table you described, the list and the form that came out of it, and a
+compiled client that serves them. You start from git, Node and uv, and from nothing
+else.
+
+It is a road, not a reference. You walk it once, in order, and what you leave behind
+at each step is something that works. Why one would want to build an application
+this way is in the [README](../README.md); what every key of the YAML does is in
+[PLUGIN_MODEL.md](PLUGIN_MODEL.md), for when you are back on your own. If what you
+want is a site, stop after chapter 1 and go on with the
+[tutorial](https://github.com/kitebase/kitebase-commons/blob/main/plugins/website/TUTORIAL.md)
+of the plugin that makes them.
 
 The criterion of this document is hard: **no step may require knowledge that is
 not written here.** If you have to *know* something to get through it, that is
