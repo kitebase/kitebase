@@ -14,14 +14,35 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      # The workspace layout: the commons beside the server, as the tests expect.
+      # The workspace layout: the commons beside the server, as the tests expect,
+      # and the renderer the reports plugin prints with.
       - uses: actions/checkout@v4
         with:
           path: server
+      # A tag runs with the latest commons of its minor, so those are tagged
+      # and pushed first; by hand, with their main branch.
+      - name: Choose the commons
+        id: commons
+        shell: bash
+        run: |
+          [ "$GITHUB_REF_TYPE" = tag ] || exit 0
+          minor="${GITHUB_REF_NAME%.*}"
+          tag=$(git ls-remote --tags --refs --sort=-v:refname \
+            https://github.com/kitebase/kitebase-commons "$minor.*" | head -n 1 | sed 's|.*refs/tags/||')
+          if [ -z "$tag" ]; then
+            echo "::error::kitebase-commons has no $minor.x tag: push it before this one"
+            exit 1
+          fi
+          echo "ref=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: kitebase/kitebase-commons
+          ref: ${{ steps.commons.outputs.ref }}
           path: commons
+      - uses: actions/checkout@v4
+        with:
+          repository: claudiodriussi/andrep
+          path: andrep
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: '3.12'
@@ -31,7 +52,17 @@ jobs:
       - name: Server tests
         working-directory: server
         run: uv run --no-sync pytest -p no:warnings
+      # One process per plugin: each suite composes an application of its own,
+      # and two in one process would define the same tables twice.
       - name: Commons tests
         if: success() || failure()
-        working-directory: commons
-        run: uv run --project ../server --no-sync pytest -p no:warnings plugins
+        working-directory: commons/demo
+        shell: bash
+        run: |
+          uv sync
+          failed=
+          for tests in ../plugins/*/tests; do
+            echo "== $tests"
+            uv run --no-sync pytest -q -p no:warnings "$tests" || failed="$failed $tests"
+          done
+          [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }

@@ -1,0 +1,1256 @@
+{
+ "commands": {
+  "build-client": [
+   "--config",
+   "--ui",
+   "app"
+  ],
+  "check": [
+   "--config",
+   "--dump"
+  ],
+  "db-backup": [
+   "--config",
+   "--engine",
+   "--media",
+   "dest"
+  ],
+  "db-check": [
+   "--config",
+   "--engine"
+  ],
+  "db-copy": [
+   "--config",
+   "--dry-run",
+   "--force",
+   "--from",
+   "--media",
+   "--to",
+   "--yes"
+  ],
+  "db-seed": [
+   "--config",
+   "--dry-run",
+   "--engine",
+   "--to",
+   "words"
+  ],
+  "db-sync": [
+   "--config",
+   "--dry-run",
+   "--engine",
+   "--force",
+   "--yes"
+  ],
+  "dev": [
+   "--config",
+   "--engine",
+   "--fastapi",
+   "--flask",
+   "--no-client",
+   "--no-server",
+   "--src",
+   "--ui",
+   "app"
+  ],
+  "dump-page": [
+   "--auto",
+   "--config",
+   "--output",
+   "--raw",
+   "-o",
+   "page_id"
+  ],
+  "dump-table": [
+   "--config",
+   "--output",
+   "-o",
+   "table"
+  ],
+  "dump-types": [
+   "--config",
+   "--include-builtin",
+   "--output",
+   "-o"
+  ],
+  "help": [
+   "--config",
+   "--lang",
+   "--output",
+   "-o",
+   "page_id"
+  ],
+  "inspector": [
+   "--config",
+   "--no-build",
+   "--port",
+   "action"
+  ],
+  "new": [
+   "--commons",
+   "--directory",
+   "--force",
+   "--server",
+   "name"
+  ],
+  "run": [
+   "--config",
+   "name",
+   "rest"
+  ],
+  "sync-help": [
+   "--config",
+   "--lang",
+   "--plugin"
+  ]
+ },
+ "endpoints": [
+  "auth",
+  "db",
+  "duplicate",
+  "export",
+  "export_file",
+  "get_help",
+  "get_menu",
+  "get_page",
+  "get_server_config",
+  "help_manual",
+  "load_tree",
+  "media_describe",
+  "media_list",
+  "media_trash",
+  "media_upload",
+  "query",
+  "save_tree",
+  "update_context"
+ ],
+ "forms": {
+  "Column": [
+   "accept",
+   "autoincrement",
+   "base",
+   "case",
+   "choices",
+   "choices_endpoint",
+   "column_group",
+   "columns",
+   "default",
+   "deferred",
+   "description",
+   "doc",
+   "duplicate",
+   "editable",
+   "foreign_key",
+   "granularity",
+   "help",
+   "help_how",
+   "hidden",
+   "index",
+   "label",
+   "length",
+   "max_size",
+   "media",
+   "name",
+   "nullable",
+   "on_write",
+   "onupdate",
+   "plugin",
+   "precision",
+   "prefix",
+   "primary_key",
+   "query_rank",
+   "resize",
+   "root",
+   "scale",
+   "searchable",
+   "secret",
+   "suggest",
+   "timezone",
+   "type",
+   "unique",
+   "validate",
+   "virtual",
+   "widget"
+  ],
+  "ForeignKey": [
+   "backref",
+   "constraint",
+   "id",
+   "ondelete",
+   "onupdate",
+   "owned",
+   "relation",
+   "table",
+   "target"
+  ],
+  "Index": [
+   "columns",
+   "description",
+   "name",
+   "unique"
+  ],
+  "JunctionTarget": [
+   "backref",
+   "collection",
+   "column",
+   "db_type",
+   "field",
+   "id",
+   "owned",
+   "relation",
+   "table"
+  ],
+  "ManyToMany": [
+   "target1",
+   "target2"
+  ],
+  "Table": [
+   "code_field",
+   "columns",
+   "display_field",
+   "doc",
+   "generic_writes",
+   "help",
+   "include_pk",
+   "indexes",
+   "label",
+   "many_to_many",
+   "mixins",
+   "name",
+   "order_by",
+   "search_fields",
+   "state",
+   "tags",
+   "tree"
+  ],
+  "Type": [
+   "accept",
+   "autoincrement",
+   "base",
+   "case",
+   "choices",
+   "choices_endpoint",
+   "column_group",
+   "columns",
+   "default",
+   "deferred",
+   "description",
+   "doc",
+   "duplicate",
+   "editable",
+   "granularity",
+   "help",
+   "help_how",
+   "hidden",
+   "index",
+   "label",
+   "length",
+   "max_size",
+   "media",
+   "nullable",
+   "on_write",
+   "onupdate",
+   "precision",
+   "primary_key",
+   "query_rank",
+   "resize",
+   "root",
+   "scale",
+   "searchable",
+   "secret",
+   "suggest",
+   "timezone",
+   "type",
+   "unique",
+   "validate",
+   "virtual",
+   "widget"
+  ]
+ },
+ "yaml": {
+  "menu_items.*": [
+   "action",
+   "confirm",
+   "doc",
+   "icon",
+   "label",
+   "op",
+   "order",
+   "panel",
+   "parent",
+   "target",
+   "url"
+  ],
+  "menus.*": [
+   "doc",
+   "home_page",
+   "label"
+  ],
+  "pages.*": [
+   "access",
+   "breadcrumb",
+   "confirm_on_leave",
+   "content",
+   "doc",
+   "help",
+   "help_compose",
+   "panels",
+   "title"
+  ],
+  "pages.*.content": [
+   "actions",
+   "allow_views",
+   "card",
+   "columns",
+   "component",
+   "fields",
+   "form_from",
+   "kanban",
+   "layout",
+   "navigator",
+   "on_new",
+   "on_saved",
+   "phases",
+   "policy",
+   "preset",
+   "presets",
+   "props",
+   "rules",
+   "source",
+   "type"
+  ],
+  "pages.*.content.actions": [
+   "toolbar"
+  ],
+  "pages.*.content.card": [
+   "details",
+   "image",
+   "ribbon",
+   "subtitle",
+   "title"
+  ],
+  "pages.*.content.columns[]": [
+   "align",
+   "field",
+   "formatter",
+   "formatter_params",
+   "title",
+   "tone",
+   "width"
+  ],
+  "pages.*.content.columns[].formatter_params": "*",
+  "pages.*.content.columns[].tone": [
+   "ranges",
+   "values"
+  ],
+  "pages.*.content.columns[].tone.values": "*",
+  "pages.*.content.fields[]": [
+   "help",
+   "label",
+   "name",
+   "type",
+   "widget"
+  ],
+  "pages.*.content.kanban": [
+   "folded",
+   "sum",
+   "within_filters"
+  ],
+  "pages.*.content.kanban.within_filters": "*",
+  "pages.*.content.layout[]": [
+   "children",
+   "columns",
+   "count",
+   "endpoint",
+   "fields",
+   "fk",
+   "height",
+   "icon",
+   "id",
+   "label",
+   "model",
+   "on_rows_change",
+   "opens",
+   "pages",
+   "proposal",
+   "sequence",
+   "type",
+   "view"
+  ],
+  "pages.*.content.layout[].children[]": [
+   "id",
+   "layout",
+   "type"
+  ],
+  "pages.*.content.layout[].children[].layout[]": [
+   "count",
+   "endpoint",
+   "help",
+   "icon",
+   "label",
+   "opens",
+   "pass",
+   "type"
+  ],
+  "pages.*.content.layout[].children[].layout[].opens": [
+   "fk",
+   "id",
+   "model",
+   "page",
+   "type",
+   "view"
+  ],
+  "pages.*.content.layout[].children[].layout[].opens.view": [
+   "columns",
+   "type"
+  ],
+  "pages.*.content.layout[].children[].layout[].opens.view.columns[]": [
+   "field",
+   "title"
+  ],
+  "pages.*.content.layout[].children[].layout[].pass": "*",
+  "pages.*.content.layout[].columns[]": [
+   "fields",
+   "id"
+  ],
+  "pages.*.content.layout[].columns[].fields[]": [
+   "choices",
+   "choices_endpoint",
+   "filler",
+   "foreign_key",
+   "help",
+   "label",
+   "lookup",
+   "name",
+   "on_change",
+   "readonly",
+   "required",
+   "required_if",
+   "transient",
+   "type",
+   "visible_if",
+   "widget",
+   "width"
+  ],
+  "pages.*.content.layout[].columns[].fields[].choices[]": [
+   "label",
+   "value"
+  ],
+  "pages.*.content.layout[].columns[].fields[].foreign_key": [
+   "field",
+   "target"
+  ],
+  "pages.*.content.layout[].columns[].fields[].lookup": [
+   "filters"
+  ],
+  "pages.*.content.layout[].columns[].fields[].lookup.filters": "*",
+  "pages.*.content.layout[].columns[].fields[].on_change": [
+   "apply",
+   "endpoint",
+   "pass"
+  ],
+  "pages.*.content.layout[].columns[].fields[].required_if": [
+   "field",
+   "value"
+  ],
+  "pages.*.content.layout[].columns[].fields[].visible_if": [
+   "field",
+   "value"
+  ],
+  "pages.*.content.layout[].fields[]": [
+   "choices",
+   "choices_endpoint",
+   "help",
+   "label",
+   "name",
+   "placeholders",
+   "readonly",
+   "required",
+   "same_row",
+   "type",
+   "widget"
+  ],
+  "pages.*.content.layout[].fields[].choices[]": [
+   "label",
+   "value"
+  ],
+  "pages.*.content.layout[].fields[].placeholders[]": [
+   "label",
+   "name"
+  ],
+  "pages.*.content.layout[].on_rows_change": [
+   "endpoint"
+  ],
+  "pages.*.content.layout[].opens": [
+   "fk",
+   "id",
+   "model",
+   "page",
+   "type",
+   "view"
+  ],
+  "pages.*.content.layout[].opens.view": [
+   "columns",
+   "source",
+   "type"
+  ],
+  "pages.*.content.layout[].opens.view.columns[]": [
+   "field",
+   "title",
+   "width"
+  ],
+  "pages.*.content.layout[].opens.view.source": [
+   "order_by"
+  ],
+  "pages.*.content.layout[].pages[]": [
+   "count",
+   "id",
+   "label",
+   "layout"
+  ],
+  "pages.*.content.layout[].pages[].layout[]": [
+   "columns",
+   "component",
+   "defaults",
+   "domain",
+   "fk",
+   "form",
+   "height",
+   "id",
+   "label",
+   "model",
+   "on_rows_change",
+   "prefill",
+   "readonly",
+   "sequence",
+   "type",
+   "view"
+  ],
+  "pages.*.content.layout[].pages[].layout[].columns[]": [
+   "fields",
+   "id"
+  ],
+  "pages.*.content.layout[].pages[].layout[].columns[].fields[]": [
+   "choices_endpoint",
+   "filler",
+   "help",
+   "highlight",
+   "label",
+   "name",
+   "readonly",
+   "transient",
+   "type",
+   "widget",
+   "width"
+  ],
+  "pages.*.content.layout[].pages[].layout[].defaults": "*",
+  "pages.*.content.layout[].pages[].layout[].domain[]": "*",
+  "pages.*.content.layout[].pages[].layout[].on_rows_change": [
+   "endpoint"
+  ],
+  "pages.*.content.layout[].pages[].layout[].prefill": "*",
+  "pages.*.content.layout[].pages[].layout[].view": [
+   "columns",
+   "navigator",
+   "source",
+   "type"
+  ],
+  "pages.*.content.layout[].pages[].layout[].view.columns[]": [
+   "field",
+   "title",
+   "width"
+  ],
+  "pages.*.content.layout[].pages[].layout[].view.navigator": [
+   "commands"
+  ],
+  "pages.*.content.layout[].pages[].layout[].view.navigator.commands[]": [
+   "endpoint",
+   "help",
+   "icon",
+   "id",
+   "key",
+   "label",
+   "scope",
+   "toolbar"
+  ],
+  "pages.*.content.layout[].pages[].layout[].view.source": [
+   "order_by"
+  ],
+  "pages.*.content.layout[].view": [
+   "columns",
+   "source",
+   "type"
+  ],
+  "pages.*.content.layout[].view.columns[]": [
+   "field",
+   "title",
+   "width"
+  ],
+  "pages.*.content.layout[].view.source": [
+   "order_by"
+  ],
+  "pages.*.content.navigator": [
+   "commands",
+   "mode"
+  ],
+  "pages.*.content.navigator.commands[]": [
+   "endpoint",
+   "help",
+   "icon",
+   "id",
+   "key",
+   "label",
+   "params",
+   "scope",
+   "toolbar",
+   "when"
+  ],
+  "pages.*.content.navigator.commands[].params": "*",
+  "pages.*.content.navigator.commands[].when": [
+   "field",
+   "op",
+   "value"
+  ],
+  "pages.*.content.navigator.commands[].when[]": [
+   "field",
+   "op",
+   "value"
+  ],
+  "pages.*.content.on_new": [
+   "endpoint",
+   "layout"
+  ],
+  "pages.*.content.on_new.layout[]": [
+   "columns",
+   "id",
+   "label",
+   "type"
+  ],
+  "pages.*.content.on_new.layout[].columns[]": [
+   "fields",
+   "id"
+  ],
+  "pages.*.content.on_new.layout[].columns[].fields[]": [
+   "choices",
+   "choices_endpoint",
+   "filler",
+   "foreign_key",
+   "help",
+   "label",
+   "lookup",
+   "name",
+   "on_change",
+   "readonly",
+   "required",
+   "transient",
+   "type",
+   "widget",
+   "width"
+  ],
+  "pages.*.content.on_saved": [
+   "insert",
+   "update"
+  ],
+  "pages.*.content.on_saved.insert": [
+   "action",
+   "op",
+   "panel",
+   "params"
+  ],
+  "pages.*.content.on_saved.insert.params": "*",
+  "pages.*.content.on_saved.update": [
+   "action",
+   "op",
+   "panel",
+   "params"
+  ],
+  "pages.*.content.on_saved.update.params": "*",
+  "pages.*.content.phases[]": [
+   "id",
+   "label",
+   "next",
+   "nodes",
+   "summary"
+  ],
+  "pages.*.content.phases[].next": [
+   "endpoint",
+   "label"
+  ],
+  "pages.*.content.policy": [
+   "button_style",
+   "editable"
+  ],
+  "pages.*.content.presets[]": [
+   "id",
+   "label",
+   "params",
+   "where"
+  ],
+  "pages.*.content.presets[].params[]": [
+   "default",
+   "field",
+   "label",
+   "name",
+   "required",
+   "type"
+  ],
+  "pages.*.content.presets[].where[]": "*",
+  "pages.*.content.presets[].where[].*[]": "*",
+  "pages.*.content.props": "*",
+  "pages.*.content.props.*[]": "*",
+  "pages.*.content.rules[]": [
+   "field",
+   "op",
+   "value"
+  ],
+  "pages.*.content.source": [
+   "defaults",
+   "domain",
+   "endpoint",
+   "filters",
+   "id",
+   "joins",
+   "limit",
+   "model",
+   "order_by",
+   "params",
+   "save_endpoint"
+  ],
+  "pages.*.content.source.defaults": "*",
+  "pages.*.content.source.domain[]": "*",
+  "pages.*.content.source.joins[]": "*",
+  "pages.*.content.source.joins[].*": [
+   "on",
+   "type"
+  ],
+  "pages.*.content.source.params": "*",
+  "pages.*.panels[]": [
+   "collapsed",
+   "component",
+   "content",
+   "height",
+   "id",
+   "panels",
+   "pos",
+   "props",
+   "source",
+   "tabs",
+   "trigger",
+   "type",
+   "width"
+  ],
+  "pages.*.panels[].content": [
+   "component",
+   "props",
+   "type"
+  ],
+  "pages.*.panels[].content.props": "*",
+  "pages.*.panels[].panels[]": [
+   "component",
+   "height",
+   "id",
+   "pos",
+   "props",
+   "type",
+   "width"
+  ],
+  "pages.*.panels[].panels[].props": "*",
+  "pages.*.panels[].props": "*",
+  "pages.*.panels[].props.*[]": "*",
+  "pages.*.panels[].source": [
+   "filters",
+   "model",
+   "order_by"
+  ],
+  "pages.*.panels[].tabs[]": [
+   "component",
+   "id",
+   "label",
+   "props",
+   "type"
+  ],
+  "pages.*.panels[].tabs[].props": "*",
+  "pages.*.panels[].trigger": [
+   "event",
+   "from",
+   "pass"
+  ],
+  "schemas.*": "*",
+  "schemas.*.*": [
+   "scale",
+   "type"
+  ],
+  "tables.*": [
+   "code_field",
+   "columns",
+   "display_field",
+   "doc",
+   "generic_writes",
+   "help",
+   "indexes",
+   "label",
+   "many_to_many",
+   "mixins",
+   "name",
+   "order_by",
+   "search_fields",
+   "state",
+   "tags",
+   "tree"
+  ],
+  "tables.*.columns[]": [
+   "accept",
+   "autoincrement",
+   "base",
+   "case",
+   "choices",
+   "choices_endpoint",
+   "column_group",
+   "columns",
+   "default",
+   "deferred",
+   "description",
+   "doc",
+   "duplicate",
+   "editable",
+   "foreign_key",
+   "granularity",
+   "help",
+   "help_how",
+   "hidden",
+   "index",
+   "label",
+   "length",
+   "max_size",
+   "media",
+   "name",
+   "nullable",
+   "on_write",
+   "onupdate",
+   "plugin",
+   "precision",
+   "prefix",
+   "primary_key",
+   "query_rank",
+   "resize",
+   "root",
+   "scale",
+   "searchable",
+   "secret",
+   "suggest",
+   "type",
+   "unique",
+   "validate",
+   "virtual",
+   "widget"
+  ],
+  "tables.*.columns[].choices[]": [
+   "label",
+   "value"
+  ],
+  "tables.*.columns[].columns[]": [
+   "base",
+   "length",
+   "name",
+   "nullable",
+   "type"
+  ],
+  "tables.*.columns[].foreign_key": [
+   "backref",
+   "constraint",
+   "id",
+   "ondelete",
+   "onupdate",
+   "owned",
+   "relation",
+   "table",
+   "target"
+  ],
+  "tables.*.columns[].suggest": [
+   "field",
+   "history",
+   "list",
+   "table"
+  ],
+  "tables.*.columns[].suggest.history": [
+   "date",
+   "days"
+  ],
+  "tables.*.indexes[]": [
+   "columns",
+   "description",
+   "name",
+   "unique"
+  ],
+  "tables.*.many_to_many": [
+   "target1",
+   "target2"
+  ],
+  "tables.*.many_to_many.target1": [
+   "collection",
+   "column",
+   "db_type",
+   "field",
+   "id",
+   "table"
+  ],
+  "tables.*.many_to_many.target2": [
+   "collection",
+   "column",
+   "db_type",
+   "id",
+   "table"
+  ],
+  "tables.*.state": [
+   "column",
+   "folded",
+   "order",
+   "within"
+  ],
+  "types.*": [
+   "accept",
+   "autoincrement",
+   "base",
+   "case",
+   "columns",
+   "default",
+   "deferred",
+   "doc",
+   "duplicate",
+   "editable",
+   "help",
+   "help_how",
+   "hidden",
+   "index",
+   "label",
+   "length",
+   "max_size",
+   "media",
+   "nullable",
+   "on_write",
+   "precision",
+   "primary_key",
+   "query_rank",
+   "resize",
+   "scale",
+   "secret",
+   "unique",
+   "validate",
+   "virtual",
+   "widget"
+  ],
+  "types.*.columns[]": [
+   "autoincrement",
+   "base",
+   "column_group",
+   "default",
+   "deferred",
+   "doc",
+   "duplicate",
+   "editable",
+   "granularity",
+   "help",
+   "hidden",
+   "label",
+   "length",
+   "name",
+   "nullable",
+   "on_write",
+   "onupdate",
+   "primary_key",
+   "query_rank",
+   "secret",
+   "type",
+   "unique",
+   "validate",
+   "widget"
+  ],
+  "views.*": [
+   "actions",
+   "allow_views",
+   "card",
+   "columns",
+   "component",
+   "data_schema",
+   "doc",
+   "fields",
+   "kanban",
+   "layout",
+   "navigator",
+   "policy",
+   "presentation",
+   "presets",
+   "props",
+   "source",
+   "type"
+  ],
+  "views.*.actions": [
+   "row",
+   "toolbar"
+  ],
+  "views.*.actions.row[]": [
+   "action",
+   "confirm",
+   "id",
+   "op",
+   "panel",
+   "params",
+   "pass"
+  ],
+  "views.*.actions.row[].params": "*",
+  "views.*.actions.toolbar[]": [
+   "id",
+   "label"
+  ],
+  "views.*.card": [
+   "details",
+   "image",
+   "ribbon",
+   "subtitle",
+   "title"
+  ],
+  "views.*.columns[]": [
+   "align",
+   "field",
+   "formatter",
+   "formatter_params",
+   "title",
+   "tone",
+   "variant",
+   "visible",
+   "width"
+  ],
+  "views.*.columns[].formatter_params": "*",
+  "views.*.columns[].tone": [
+   "ranges",
+   "values"
+  ],
+  "views.*.columns[].tone.values": "*",
+  "views.*.fields[]": [
+   "fields",
+   "group",
+   "name",
+   "widget"
+  ],
+  "views.*.fields[].fields[]": [
+   "name",
+   "widget"
+  ],
+  "views.*.kanban": [
+   "folded",
+   "sum",
+   "within_filters"
+  ],
+  "views.*.kanban.within_filters": "*",
+  "views.*.layout[]": [
+   "border",
+   "columns",
+   "fields",
+   "id",
+   "label",
+   "pages",
+   "style",
+   "text",
+   "type"
+  ],
+  "views.*.layout[].columns[]": [
+   "fields"
+  ],
+  "views.*.layout[].columns[].fields[]": [
+   "choices",
+   "filler",
+   "label",
+   "name",
+   "on_change",
+   "readonly",
+   "required",
+   "type",
+   "widget",
+   "widget_props",
+   "width"
+  ],
+  "views.*.layout[].columns[].fields[].choices[]": [
+   "label",
+   "value"
+  ],
+  "views.*.layout[].columns[].fields[].on_change": [
+   "apply",
+   "endpoint",
+   "pass"
+  ],
+  "views.*.layout[].columns[].fields[].widget_props": "*",
+  "views.*.layout[].fields[]": [
+   "choices",
+   "choices_endpoint",
+   "default",
+   "foreign_key",
+   "help",
+   "label",
+   "name",
+   "readonly",
+   "ref_set",
+   "required",
+   "type",
+   "widget"
+  ],
+  "views.*.layout[].fields[].choices[]": [
+   "label",
+   "value"
+  ],
+  "views.*.layout[].fields[].foreign_key": [
+   "field",
+   "target"
+  ],
+  "views.*.layout[].fields[].ref_set": [
+   "create",
+   "field",
+   "target"
+  ],
+  "views.*.layout[].pages[]": [
+   "id",
+   "label",
+   "layout"
+  ],
+  "views.*.layout[].pages[].layout[]": [
+   "border",
+   "children",
+   "columns",
+   "fields",
+   "id",
+   "label",
+   "style",
+   "text",
+   "type"
+  ],
+  "views.*.layout[].pages[].layout[].children[]": [
+   "layout",
+   "type",
+   "weight"
+  ],
+  "views.*.layout[].pages[].layout[].children[].layout[]": [
+   "columns",
+   "label",
+   "type"
+  ],
+  "views.*.layout[].pages[].layout[].children[].layout[].columns[]": [
+   "fields"
+  ],
+  "views.*.layout[].pages[].layout[].children[].layout[].columns[].fields[]": [
+   "choices",
+   "label",
+   "name",
+   "type",
+   "widget"
+  ],
+  "views.*.layout[].pages[].layout[].children[].layout[].columns[].fields[].choices[]": [
+   "label",
+   "value"
+  ],
+  "views.*.layout[].pages[].layout[].columns[]": [
+   "fields"
+  ],
+  "views.*.layout[].pages[].layout[].columns[].fields[]": [
+   "filler",
+   "label",
+   "name",
+   "type",
+   "widget",
+   "width"
+  ],
+  "views.*.layout[].pages[].layout[].fields[]": [
+   "choices_endpoint",
+   "help",
+   "label",
+   "name",
+   "readonly",
+   "ref_set",
+   "required",
+   "rows",
+   "type",
+   "widget"
+  ],
+  "views.*.layout[].pages[].layout[].fields[].ref_set": [
+   "create",
+   "field",
+   "target"
+  ],
+  "views.*.navigator": [
+   "commands",
+   "form_id",
+   "hide",
+   "mode"
+  ],
+  "views.*.navigator.commands[]": [
+   "endpoint",
+   "help",
+   "icon",
+   "id",
+   "key",
+   "label",
+   "params",
+   "rows",
+   "scope",
+   "toolbar",
+   "when"
+  ],
+  "views.*.navigator.commands[].params": "*",
+  "views.*.navigator.commands[].when": [
+   "field",
+   "op",
+   "value"
+  ],
+  "views.*.navigator.commands[].when[]": [
+   "field",
+   "op",
+   "value"
+  ],
+  "views.*.policy": [
+   "button_style",
+   "editable",
+   "selection"
+  ],
+  "views.*.presets[]": [
+   "id",
+   "label",
+   "params",
+   "where"
+  ],
+  "views.*.presets[].params[]": [
+   "default",
+   "field",
+   "label",
+   "name",
+   "required",
+   "type"
+  ],
+  "views.*.presets[].where[]": "*",
+  "views.*.presets[].where[].*[]": "*",
+  "views.*.props": "*",
+  "views.*.source": [
+   "autofocus",
+   "data",
+   "defaults",
+   "endpoint",
+   "filters",
+   "group_by",
+   "id",
+   "joins",
+   "model",
+   "order_by",
+   "pass",
+   "save_endpoint"
+  ],
+  "views.*.source.data": "*",
+  "views.*.source.defaults": "*",
+  "views.*.source.filters": [
+   "conditions"
+  ],
+  "views.*.source.filters.conditions[]": "*",
+  "views.*.source.joins[]": "*",
+  "views.*.source.joins[].*": [
+   "on",
+   "type"
+  ],
+  "views.*.source.pass": "*"
+ }
+}

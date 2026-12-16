@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-16
+
+Server and client carry this tag; the shared plugins (`kitebase-commons`) have
+their first, and their 0.7.x goes with kitebase 0.7.x.
+
+### Upgrading from 0.6.0
+- **`kite.py`**: write it again from a fresh `kitebase new`. An application now
+  starts with `declare()`, `generate()` and `open()`. Regenerate `model.py` too.
+- **Python names**: `kitebase.db` is gone, its names live in `kitebase.app`,
+  `model_base`, `schema` and `sqltypes`; `app.pm` and `app.cp` are `app.plugins`
+  and `app.dispatcher`; the context is read from `kitebase.context`.
+- **Refusals** answer with their HTTP status (403, 404, 409...), and an endpoint
+  refuses by raising one of `kitebase.errors`.
+- **`db` with method `get`** reads by id or the whole table: a filter is refused,
+  use `query`. Expressions in a query may name only columns and listed functions.
+- **`read_file`** is gone: files go through the media routes. In the table schema
+  `search_pk` is `search_key`.
+- **A plugin module that fails to import stops the start**: declare it `optional`
+  if it depends on a plugin that may be missing.
+- **SQLite enforces foreign keys**: a row pointing at nothing is refused when it is
+  written again. `PRAGMA foreign_key_check` lists them.
+- **Commons**: `Config` left `common`, replaced by the `settings` plugin, and
+  `UserLog` left `users`. Their tables stay in the database, unread.
+- **Client**: SvelteKit 3 and Vite 8, Node 22.17 or later. Date fields follow the
+  language of the browser, as numbers and lists do.
+
+### Core
+- Access control on every data port: permissions derived from the schema, record
+  rules, column groups. Media files with signed URLs and renditions.
+- Table rules (`@on_write`), proposals and forms in phases; import from
+  spreadsheets, export, duplicate, seeds, `db-copy`, hosted HTML pages.
+- Help for users, as a guide and a manual; `kitebase inspector` for developers.
+
+### Client
+- Board and cards beside the table, prepared filters, export and print; editors
+  for Markdown, files and sets; the guide in the application; theme and dark mode.
+
+### Plugins
+- New beside `common`, `users`, `partners`, `persons` and `reports`: `acl`,
+  `settings`, `smtp`, `tags`, `tables`, `jobs`, `concurrency`, `products`, `taxes`,
+  `activities`, `crm`, `projects`, `dms`, `website`, `blog`, and the smaller ones
+  that join them.
+
 ## [0.6.0] - 2026-10-05
 
 The first kitebase release: everything since 0.5.0, renamed. Server and client

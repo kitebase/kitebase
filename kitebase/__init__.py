@@ -1,5 +1,5 @@
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 # Import only autoimport for internal use
 # Other utilities available via kitebase.utils
