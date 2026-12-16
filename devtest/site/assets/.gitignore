@@ -1,2 +1,2 @@
-# Compiled by `python devtest.py website-css`
+# Compiled by `uv run kitebase run website-css`
 site.css

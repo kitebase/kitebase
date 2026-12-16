@@ -98,7 +98,7 @@ client:
 
 # The site (commons website): its pages under /site, the client owning "/".
 # The folder `site/` holds site.yaml, pages/, particles/ and assets/; the CSS is
-# compiled with `python devtest.py website-css`.
+# compiled with `uv run kitebase run website-css`.
 website:
   base: /site
   # The readers log in on the site (never in the client): a signed cookie, and
@@ -108,7 +108,7 @@ website:
     prefix: reader
     roles: [library.reader]
     context: { member_id: id, name: name }
-  # The forms of the exported site (`website-export _site`) are sent here, from
+  # The forms of the exported site (`kitebase run website-export _site`) are sent here, from
   # where a server of files shows it: `python3 -m http.server` is on 8000. For a
   # browser localhost and 127.0.0.1 are two sites, and each is listed.
   forms:

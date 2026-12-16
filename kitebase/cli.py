@@ -644,6 +644,8 @@ examples:
   dev                                   run this app and its client, together
   dev /path/to/app --no-client          just the server, on another app
   build-client                          compile this app's client into clientui/
+  run                                   the commands the plugins of this app bring
+  run website-css                       one of them, with its own arguments
   inspector                             the developer's view of this app: http://localhost:8400
   inspector build                       compile the inspector page (done by itself when needed)
         """,
@@ -824,6 +826,14 @@ examples:
     p.add_argument('--no-client', action='store_true', help='Server only')
     _engine_option(p)
 
+    # ── run ────────────────────────────────────────────────────────────────────
+    p = sub.add_parser(
+        'run',
+        help='Run a command a plugin of this application brings, or list them',
+    )
+    p.add_argument('name', nargs='?', help='The command (none: the list of them)')
+    p.add_argument('rest', nargs=argparse.REMAINDER, metavar='...', help='Its own arguments')
+
     # ── inspector ──────────────────────────────────────────────────────────────
     # Serving needs the application, and is handed to its script like `check`;
     # `build` and `dev` only start processes.
@@ -1000,6 +1010,10 @@ def run_cli(app: Any, args: argparse.Namespace, output_dir: Path = Path('.')) ->
 
         if n_errors:
             sys.exit(1)
+
+    elif args.command == 'run':
+        from kitebase import commands
+        commands.run(app, args.name, args.rest)
 
     elif args.command == 'inspector':
         from kitebase import inspector

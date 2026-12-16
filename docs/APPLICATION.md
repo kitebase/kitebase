@@ -94,6 +94,7 @@ environment. `uv run kite.py <command>` is the same thing, longer.
 | `db-check` | What differs between the schema and the database (read-only; exits 1 if anything does) |
 | `db-sync [--dry-run] [--force]` | Apply what loses no data; `--force` also drops and truncates |
 | `db-backup [dest]` | A consistent copy of a SQLite database, with the server running |
+| `run [name] [...]` | A command a plugin brings, such as `run website-css`; with no name, the list of them |
 | `dev` | This server and the admin client together, reloading |
 | `build-client` | The admin client compiled into `clientui/` |
 
@@ -118,6 +119,20 @@ elif args.command in DB_COMMANDS:
 
 The command calls an endpoint of the plugin in process: the operation lives in
 the plugin, and the command only says what happened.
+
+**A plugin brings its own**, and every application that takes the plugin has them, as
+`kitebase run <name>`:
+
+```python
+from kitebase.commands import command
+
+@command("stock-recount", database=True)
+def stock_recount(app, args):
+    """Count the stock again from its movements."""
+```
+
+The first line of the docstring is its help, `arguments=` a function that adds its
+arguments to the parser, and what it returns is printed.
 
 ---
 
