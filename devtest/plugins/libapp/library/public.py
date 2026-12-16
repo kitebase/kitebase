@@ -18,6 +18,7 @@ from kitebase.errors import Invalid
 
 @endpoint('book_public_reviews', access='library.public_reviews')
 def book_public_reviews(data):
+    """What was written of a book, `book_id`, without who wrote it, the best first."""
     app = kitebase.utils.get_app()
     book = app.call('query', {'format': 'records', 'query': {
         'table': 'Book', 'select': ['id'],

@@ -11,6 +11,7 @@ def ok():
 
 @endpoint('sayhello', access=access.AUTHENTICATED)
 def say_hello(data):
+    """A greeting to `name`, in the language `lang`: en, it or es."""
     name = data.get("name", "World")
     lang = data.get("lang", "en")
 
@@ -68,6 +69,7 @@ def book_stats(data):
 
 @endpoint('books', access=access.PER_TABLE)
 def query_books(data):
+    """The titles of some books, read as the caller may: a session guarded by hand."""
     app = kitebase.utils.get_app()
 
     with app.get_session() as session:

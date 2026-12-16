@@ -12,6 +12,7 @@ from seed import seed  # noqa: E402,F401  (the servers call devtest.seed)
 
 @endpoint('add', access=access.AUTHENTICATED)
 def add_numbers(data):
+    """The sum of `a` and `b`, the smallest endpoint there can be."""
     a = data.get("a", 0)
     b = data.get("b", 0)
 

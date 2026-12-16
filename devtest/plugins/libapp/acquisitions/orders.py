@@ -21,6 +21,7 @@ from kitebase.flow import proposal
 @endpoint('purchase_order_head', access=access.PER_TABLE)
 @proposal('PurchaseOrder')
 def purchase_order_head(ctx):
+    """What to do with the lines of an order when its publisher changes: it asks."""
     publisher_id = ctx.record.get('publisher_id')
     lines = ctx.rows.get('lines', [])
     book_ids = {r['book_id'] for r in lines if r.get('book_id') is not None}

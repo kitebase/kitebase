@@ -101,6 +101,10 @@ class PaymentWizardSet(MemorySet):
 
 @endpoint('payment_wizard', access='playground.demos')
 def payment_wizard(data: dict) -> dict:
+    """The steps of the demonstration wizard, which computes rows and writes nothing.
+
+    `step: preview` answers with the rows over `min_amount` and their schema,
+    `confirm` with what was done of the `rows` sent back."""
     step = data.get('step')
 
     if step == 'preview':
