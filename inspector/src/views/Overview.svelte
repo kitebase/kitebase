@@ -1,7 +1,17 @@
 <script lang="ts">
-	import type { AppSummary } from '../lib/api';
+	import type { AppSummary, PluginInfo } from '../lib/api';
+	import SortHead from '../lib/SortHead.svelte';
+	import { Sorter } from '../lib/sorter.svelte';
 
 	let { summary }: { summary: AppSummary | null } = $props();
+
+	const sort = new Sorter<PluginInfo>({
+		Plugin: (p) => p.name,
+		'Depends on': (p) => p.depends_on.length,
+		'Data files': (p) => p.data_files.length,
+		Python: (p) => p.sources.length,
+		Directory: (p) => p.dir,
+	});
 </script>
 
 {#if summary}
@@ -14,11 +24,11 @@
 		{/each}
 	</div>
 
-	<h2>Plugins, in load order</h2>
+	<h2>Plugins{#if !sort.by}, in load order{/if}</h2>
 	<table class="grid">
-		<thead><tr><th>Plugin</th><th>Depends on</th><th>Data files</th><th>Python</th><th>Directory</th></tr></thead>
+		<thead><tr>{#each Object.keys(sort.keys) as name (name)}<SortHead {sort} {name} />{/each}</tr></thead>
 		<tbody>
-			{#each summary.plugins as p (p.name)}
+			{#each sort.apply(summary.plugins) as p (p.name)}
 				<tr>
 					<td><strong>{p.name}</strong> <span class="faint small">{p.version ?? ''}</span>
 						{#if p.description}<div class="small muted">{p.description}</div>{/if}</td>

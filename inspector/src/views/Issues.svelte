@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { api, type Issue, type Severity } from '../lib/api';
 	import { href } from '../lib/router.svelte';
+	import SortHead from '../lib/SortHead.svelte';
+	import { Sorter } from '../lib/sorter.svelte';
 
 	let issues = $state<Issue[] | null>(null);
 	let error = $state('');
@@ -14,6 +16,15 @@
 	onMount(() => {
 		api.issues().then((i) => (issues = i)).catch((e) => (error = e.message));
 		api.roots().then((r) => (roots = new Set(r.map((x) => x.name)))).catch(() => {});
+	});
+
+	const weight: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
+	const sort = new Sorter<Issue>({
+		Severity: (i) => weight[i.severity],
+		Code: (i) => i.code,
+		Where: (i) => i.path,
+		Message: (i) => i.message,
+		Plugin: (i) => i.plugin,
 	});
 
 	const inTree = (path: string) => roots.has(path.split(/[.[]/)[0]);
@@ -42,9 +53,9 @@
 		<input class="search" placeholder="Filter by code, path, message or plugin" bind:value={query} />
 	</div>
 	<table class="grid">
-		<thead><tr><th></th><th>Code</th><th>Where</th><th>Message</th><th>Plugin</th></tr></thead>
+		<thead><tr>{#each Object.keys(sort.keys) as name (name)}<SortHead {sort} {name} />{/each}</tr></thead>
 		<tbody>
-			{#each filtered as i, n (n)}
+			{#each sort.apply(filtered) as i, n (n)}
 				<tr>
 					<td><span class="badge {i.severity}">{i.severity}</span></td>
 					<td class="mono small">{i.code}</td>

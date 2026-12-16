@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, editorLink, type EndpointInfo } from '../lib/api';
+	import SortHead from '../lib/SortHead.svelte';
+	import { Sorter } from '../lib/sorter.svelte';
 
 	let endpoints = $state<[string, EndpointInfo][] | null>(null);
 	let error = $state('');
@@ -9,6 +11,12 @@
 
 	onMount(() => {
 		api.endpoints().then((e) => (endpoints = Object.entries(e))).catch((e) => (error = e.message));
+	});
+
+	const sort = new Sorter<[string, EndpointInfo]>({
+		Operation: ([name]) => name,
+		Module: ([, e]) => e.module,
+		Description: ([, e]) => e.doc,
 	});
 
 	const undocumented = $derived((endpoints ?? []).filter(([, e]) => !e.doc).length);
@@ -30,9 +38,9 @@
 	</p>
 	<input class="search" placeholder="Filter by name, module or docstring" bind:value={query} />
 	<table class="grid" style="margin-top: .75rem">
-		<thead><tr><th>Operation</th><th>Module</th><th>Description</th><th>Source</th></tr></thead>
+		<thead><tr>{#each Object.keys(sort.keys) as name (name)}<SortHead {sort} {name} />{/each}<th>Source</th></tr></thead>
 		<tbody>
-			{#each filtered as [name, e] (name)}
+			{#each sort.apply(filtered) as [name, e] (name)}
 				<tr class="clickable" class:selected={open === name} onclick={() => (open = open === name ? null : name)}>
 					<td class="mono"><strong>{name}</strong></td>
 					<td class="mono small muted">{e.module}</td>

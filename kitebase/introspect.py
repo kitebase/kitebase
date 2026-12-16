@@ -19,6 +19,7 @@ the data as a whole goes through `mask_secrets`.
 import contextlib
 import copy
 import inspect
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
@@ -261,6 +262,14 @@ def catalog(app: Any) -> Dict[str, Any]:
     })
 
 
+def first_sentence(doc: str) -> str:
+    """What a list shows of a docstring: its first sentence, however many lines it
+    takes, or the first paragraph when that is not one."""
+    paragraph = ' '.join(doc.strip().split('\n\n')[0].split())
+    found = re.match(r'.+?\.(?=\s+[A-Z`]|$)', paragraph)
+    return found.group(0) if found else paragraph
+
+
 def _endpoints() -> Dict[str, Any]:
     return _ENDPOINTS
 
@@ -272,7 +281,7 @@ def endpoints() -> Dict[str, Dict[str, Any]]:
         doc = inspect.cleandoc(getattr(fn, '__doc__', None) or '')
         entry: Dict[str, Any] = {
             'module': getattr(fn, '__module__', ''),
-            'doc': doc.split('\n')[0] if doc else '',
+            'doc': first_sentence(doc),
             'docstring': doc,
         }
         try:

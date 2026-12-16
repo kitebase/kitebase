@@ -110,6 +110,7 @@ def run_checks(app: Any) -> List[Dict[str, Any]]:
     _check_auto_pages(app, issues)
     _check_query_ranks(app, issues)
     _check_client(app, issues)
+    _check_endpoints(app, issues)
     _check_validators(app, issues)
     _check_vocabulary(app, issues)
     issues.extend(access.diagnose(app))
@@ -526,6 +527,19 @@ def _check_vocabulary(app: Any, issues: List[Dict[str, Any]]) -> None:
                                      f'{added} keys added to {where}'))
         else:
             issues.extend(vocabulary.check(data, vocabulary.load(path), where))
+
+
+def _check_endpoints(app: Any, issues: List[Dict[str, Any]]) -> None:
+    """An endpoint that says nothing of itself: its docstring is what the inspector
+    shows, and the only place where its parameters are told."""
+    from kitebase.endpoints import _ENDPOINTS
+    plugins = getattr(app.plugins, 'plugins', None) or {}
+    for name, function in _ENDPOINTS.items():
+        owner = (getattr(function, '__module__', '') or '').split('.')[0]
+        if owner in plugins and not (getattr(function, '__doc__', None) or '').strip():
+            issues.append(make_issue(
+                'info', 'endpoint-undocumented', f'endpoints.{name}',
+                'no docstring: say what it does, what it takes and what it answers', owner))
 
 
 def _check_client(app: Any, issues: List[Dict[str, Any]]) -> None:

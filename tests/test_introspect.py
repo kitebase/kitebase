@@ -364,3 +364,10 @@ def test_the_page_is_compiled_when_missing_or_older_than_its_sources(tmp_path):
     os.utime(source / 'src' / 'App.svelte', (later + 5, later + 5))
     assert inspector.build_state(source, ui) == 'stale'
     assert inspector.build_state(tmp_path / 'none', tmp_path / 'nothing') == 'no-source'
+
+
+@pytest.mark.parametrize('doc, said', [
+    ('', ''), ('A line.', 'A line.'), ('A sentence over\ntwo lines. Then more.', 'A sentence over two lines.'),
+    ('No stop here\n\nAnother paragraph.', 'No stop here'), ('Version 0.6.0 of it. `x` next.', 'Version 0.6.0 of it.')])
+def test_a_list_shows_the_first_sentence_of_a_docstring(doc, said):
+    assert introspect.first_sentence(doc) == said

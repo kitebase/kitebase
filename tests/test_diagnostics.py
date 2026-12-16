@@ -440,3 +440,23 @@ def test_a_step_to_an_endpoint_nobody_registered_could_never_be_taken():
     issues = phase_issues(phases_app([{**HEAD, 'next': {'endpoint': 'order_hed'}}, LINES],
                                      ['order_head']))
     assert [(i['code'], i['severity']) for i in issues] == [('phase-endpoint-unknown', 'error')]
+
+
+def test_an_endpoint_of_a_plugin_that_says_nothing_is_listed(app, monkeypatch):
+    from kitebase import endpoints
+
+    def mute(data):
+        return None
+
+    def spoken(data):
+        """What it does."""
+
+    def foreign(data):
+        return None
+
+    mute.__module__ = spoken.__module__ = 'library.public'
+    foreign.__module__ = 'somewhere.else_'
+    monkeypatch.setattr(endpoints, '_ENDPOINTS', {'mute': mute, 'spoken': spoken, 'foreign': foreign})
+    app.plugins.plugins['library'] = SimpleNamespace()
+    found = [i for i in run_checks(app) if i['code'] == 'endpoint-undocumented']
+    assert [(i['path'], i['severity'], i['plugin']) for i in found] == [('endpoints.mute', 'info', 'library')]
