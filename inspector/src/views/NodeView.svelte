@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { api, type NodeChild, type NodeInfo } from '../lib/api';
 	import { href } from '../lib/router.svelte';
+	import { origins } from '../lib/origins.svelte';
+	import Plugin from '../lib/Plugin.svelte';
 	import Snippet from './Snippet.svelte';
 	import Blocks from './Blocks.svelte';
 
@@ -48,7 +50,7 @@
 	<h1 class="mono">{node.path}</h1>
 	<p>
 		{#if node.layers.length}
-			written by {#each [...new Set(node.layers.map((l) => l.plugin))] as p (p)}<span class="badge accent">{p}</span>{/each}
+			written by {#each [...new Set(node.layers.map((l) => l.plugin))] as p (p)}<Plugin name={p} />{/each}
 		{/if}
 		{#if table}<a class="small" href={href('tables', table)}>the table view</a>{/if}
 	</p>
@@ -61,14 +63,14 @@
 				<table class="grid">
 					<thead><tr><th>Key</th><th>Value</th><th>Written by</th></tr></thead>
 					<tbody>
-						{#each node.children as c (c.path)}
+						{#each node.children.filter((c) => origins.shows(c.plugins)) as c (c.path)}
 							<tr class="clickable" onclick={() => (location.hash = href('tree', c.path))}>
 								<td class="mono"><strong>{c.key}</strong></td>
 								<td class="mono small" class:muted={c.kind !== 'value'}>{summary(c)}</td>
-								<td>{#each c.plugins as p (p)}<span class="badge">{p}</span>{/each}</td>
+								<td>{#each c.plugins as p (p)}<Plugin name={p} />{/each}</td>
 							</tr>
 						{:else}
-							<tr><td colspan="3" class="faint small">empty</td></tr>
+							<tr><td colspan="3" class="faint small">{node.children.length ? 'nothing of the project here' : 'empty'}</td></tr>
 						{/each}
 					</tbody>
 				</table>

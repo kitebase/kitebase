@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { api, type TableSummary } from '../lib/api';
 	import { href } from '../lib/router.svelte';
+	import { origins } from '../lib/origins.svelte';
+	import Plugin from '../lib/Plugin.svelte';
 	import SortHead from '../lib/SortHead.svelte';
 	import { Sorter } from '../lib/sorter.svelte';
 
@@ -23,6 +25,7 @@
 
 	const filtered = $derived(
 		(tables ?? []).filter((t) => {
+			if (!origins.shows(t.plugins)) return false;
 			const q = query.trim().toLowerCase();
 			return !q || `${t.name} ${t.label ?? ''} ${t.plugins.join(' ')}`.toLowerCase().includes(q);
 		})
@@ -41,10 +44,12 @@
 				<tr>
 					<td class="mono"><a href={href('tables', t.name)}>{t.name}</a></td>
 					<td>{t.label ?? ''}</td>
-					<td>{#each t.plugins as p (p)}<span class="badge">{p}</span>{/each}</td>
+					<td>{#each t.plugins as p (p)}<Plugin name={p} />{/each}</td>
 					<td>{#each t.mixins as m (m)}<span class="badge">{m}</span>{/each}</td>
 					<td>{t.columns}</td>
 				</tr>
+			{:else}
+				<tr><td colspan="5" class="faint small">Nothing here{origins.mine ? ' of the project' : ''}</td></tr>
 			{/each}
 		</tbody>
 	</table>

@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { api, editorLink, type Layer } from '../lib/api';
+	import { api, tail, type Layer } from '../lib/api';
+	import OpenFile from '../lib/OpenFile.svelte';
+	import Plugin from '../lib/Plugin.svelte';
 
 	// What one plugin wrote, as it is written: the lines of its file, numbered,
 	// with the way to the whole file and to the editor.
@@ -9,8 +11,8 @@
 	let whole = $state<string | null>(null);
 	let error = $state('');
 
-	const fileName = $derived(layer.file.split('/').pop() ?? layer.file);
-	const shortPath = $derived(layer.file.split('/').slice(-3).join('/'));
+	const fileName = $derived(tail(layer.file, 1));
+	const shortPath = $derived(tail(layer.file, 3));
 
 	function numbered(text: string, first: number) {
 		return text.replace(/\n$/, '').split('\n').map((t, i) => ({ n: first + i, t }));
@@ -39,11 +41,11 @@
 
 <div class="snippet">
 	<div class="head">
-		<span class="badge accent">{layer.plugin}</span>
+		<Plugin name={layer.plugin} />
 		<span class="mono small muted" title={layer.file}>{shortPath}{#if layer.line}:{layer.line}{/if}</span>
 		<span class="spacer"></span>
 		{#if layer.line}<button class="linkish small" onclick={toggleWhole}>{whole === null ? 'whole file' : 'just these lines'}</button>{/if}
-		<a class="small" href={editorLink(layer.file, layer.line)}>editor</a>
+		<OpenFile file={layer.file} line={layer.line}>editor</OpenFile>
 	</div>
 	{#if error}<p class="small muted">{error}</p>{/if}
 	{#if whole !== null}

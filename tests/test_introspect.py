@@ -9,11 +9,12 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from types import SimpleNamespace
 
 import pytest
 import yaml
 
-from kitebase import inspector, introspect
+from kitebase import inspector, inspector_editor, introspect
 
 BASE_MODEL = """\
 types:
@@ -371,3 +372,105 @@ def test_the_page_is_compiled_when_missing_or_older_than_its_sources(tmp_path):
     ('No stop here\n\nAnother paragraph.', 'No stop here'), ('Version 0.6.0 of it. `x` next.', 'Version 0.6.0 of it.')])
 def test_a_list_shows_the_first_sentence_of_a_docstring(doc, said):
     assert introspect.first_sentence(doc) == said
+
+
+# ── Whose it is ──────────────────────────────────────────────────────────────
+
+def test_a_file_is_of_the_project_of_another_repository_or_of_the_core(tmp_path, monkeypatch):
+    work, shop, shared = tmp_path / 'work', tmp_path / 'work/shop', tmp_path / 'commons'
+    for folder in (work / '.git', shop / 'plugins/mine', shared / '.git', shared / 'plugins/tax',
+                   shop / 'vendor/kit/.git', shop / 'vendor/kit/plugins/x', tmp_path / 'loose/y'):
+        folder.mkdir(parents=True)
+    app = SimpleNamespace(plugins=SimpleNamespace(app_root=shop))
+
+    def of(path):
+        return tuple(introspect.origin(app, path).values())
+
+    assert of(shop / 'plugins/mine') == ('project', 'shop')
+    assert of(shared / 'plugins/tax') == ('external', 'commons')
+    assert of(tmp_path / 'loose/y') == ('external', 'loose')
+    assert of(introspect.CORE / 'endpoints.py') == ('core', 'kitebase')
+    # A repository kept inside the application is still another one
+    assert of(shop / 'vendor/kit/plugins/x') == ('external', 'kit')
+    if os.name != 'nt':
+        (shop / 'plugins/tax').symlink_to(shared / 'plugins/tax')
+        assert of(shop / 'plugins/tax') == ('external', 'commons')
+
+
+def test_the_plugins_and_the_endpoints_say_whose_they_are(tmp_path, monkeypatch):
+    app = _app(tmp_path, monkeypatch)
+    assert {p['name']: p['origin'] for p in introspect.app_summary(app)['plugins']} == \
+        {'base': 'project', 'shop': 'project'}
+    assert introspect.endpoints(app)['db']['origin'] == 'core'
+
+
+def test_an_issue_says_the_plugins_it_concerns(tmp_path, monkeypatch):
+    app = _app(tmp_path, monkeypatch)
+    monkeypatch.setattr(introspect, 'run_checks', lambda app: [
+        {'path': 'tables.Book', 'plugin': None}, {'path': 'secrets/x.yaml', 'plugin': None},
+        {'path': 'tables.Book', 'plugin': 'shop'}])
+    assert [i['plugins'] for i in introspect.issues(app)] == [['base', 'shop'], [], ['shop']]
+
+
+# ── The editor ───────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path / 'home'))
+    monkeypatch.setenv('APPDATA', str(tmp_path / 'home'))
+    return tmp_path / 'home/kitebase/inspector.yaml'
+
+
+def test_an_editor_is_chosen_once_and_a_project_may_differ(home, tmp_path):
+    shop, site = tmp_path / 'shop', tmp_path / 'site'
+    assert inspector_editor.current(shop)['choice'] == 'vscode' and not home.exists()
+    inspector_editor.choose(shop, 'vscodium')
+    assert inspector_editor.current(site)['choice'] == 'vscodium'
+    inspector_editor.choose(site, 'pycharm', here=True)
+    of = {p: inspector_editor.current(p) for p in (shop, site)}
+    assert (of[shop]['choice'], of[shop]['here']) == ('vscodium', False)
+    assert (of[site]['choice'], of[site]['here'], of[site]['everywhere']) == ('pycharm', True, 'vscodium')
+    inspector_editor.choose(site, 'zed')
+    assert inspector_editor.current(site)['here'] is False and 'projects' not in yaml.safe_load(home.read_text(encoding='utf-8'))
+
+
+def test_what_is_written_by_hand_stays_and_what_is_wrong_is_passed_over(home, tmp_path):
+    home.parent.mkdir(parents=True)
+    home.write_text('editor: notepad\ncolour: red\n', encoding='utf-8')
+    assert inspector_editor.current(tmp_path)['choice'] == 'vscode'
+    inspector_editor.choose(tmp_path, 'copy')
+    assert yaml.safe_load(home.read_text(encoding='utf-8')) == {'editor': 'copy', 'colour': 'red'}
+    home.write_text('editor: [', encoding='utf-8')
+    assert inspector_editor.current(tmp_path)['choice'] == 'vscode'
+
+
+@pytest.mark.parametrize('choice', ['notepad', 'javascript://%0aalert(1)//{file}', 'https://example.org/{file}',
+                                    'data://{file}', 'mine://open', 'mine://a b{file}', '', None, 7])
+def test_what_is_no_editor_is_refused(choice):
+    with pytest.raises(ValueError, match='an editor is one of'):
+        inspector_editor.check(choice)
+
+
+def test_every_editor_offered_passes_its_own_check():
+    for name, e in inspector_editor.EDITORS.items():
+        assert inspector_editor.check(name) == name and inspector_editor.check(e['link'])
+    assert inspector_editor.check('mine://open?f={file}&l={line}')
+
+
+def test_only_the_page_changes_the_editor(server, home):
+    port, _ = server
+
+    def post(origin, body):
+        req = urllib.request.Request(f'http://127.0.0.1:{port}/api/editor', json.dumps(body).encode(), headers={
+            'Host': f'localhost:{port}', **({'Origin': origin} if origin else {})})
+        try:
+            with urllib.request.urlopen(req) as res:
+                return res.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    assert post('https://evil.example', {'choice': 'zed'}) == 403 and not home.exists()
+    assert post(f'http://localhost:{port}', {'choice': 'notepad'}) == 400
+    assert post(f'http://localhost:{port}', ['zed']) == 400
+    assert post(f'http://localhost:{port}', {'choice': 'zed'}) == 200
+    assert json.loads(_get(port, '/api/editor')[1])['choice'] == 'zed'

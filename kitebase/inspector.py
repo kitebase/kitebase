@@ -40,7 +40,7 @@ from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 import kitebase
-from kitebase import introspect
+from kitebase import inspector_editor, introspect
 
 DEFAULT_PORT = 8400
 DEV_PORT = 5190
@@ -136,7 +136,8 @@ def routes(app: Any) -> Dict[str, Callable[..., Any]]:
         'app': lambda: introspect.app_summary(app),
         'issues': lambda: introspect.issues(app),
         'catalog': lambda: introspect.catalog(app),
-        'endpoints': introspect.endpoints,
+        'endpoints': lambda: introspect.endpoints(app),
+        'editor': lambda: inspector_editor.current(Path(app.plugins.app_root)),
         'roots': lambda: introspect.roots(app),
         'node': lambda path='', subject=None: introspect.node(app, path, subject),
         'tables': lambda: introspect.tables(app),
@@ -181,14 +182,32 @@ def make_server(app: Any, port: int = DEFAULT_PORT, ui: Path = UI_DIR,
                 return self._api(url)
             return self._static(url.path)
 
+        def _from_the_page(self) -> bool:
+            """A POST changes something, and a browser says which page it comes from:
+            any site open beside this one could send it."""
+            origin = self.headers.get('Origin')
+            return origin is None or urlparse(origin).netloc == self.headers.get('Host')
+
         def do_POST(self):  # noqa: N802
-            if not self._host_ok():
+            if not self._host_ok() or not self._from_the_page():
                 return self._send(403, b'Forbidden host', 'text/plain')
+            if urlparse(self.path).path == '/api/editor':
+                return self._choose_editor()
             if urlparse(self.path).path == '/api/restart' and restart is not None:
                 self._json(200, {'restarting': True})
                 threading.Thread(target=restart, daemon=True).start()
                 return
             self._json(404, {'error': 'not found'})
+
+        def _choose_editor(self) -> None:
+            try:
+                asked = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length') or 0), 4096)))
+                self._json(200, inspector_editor.choose(Path(app.plugins.app_root), asked.get('choice'),
+                                                        asked.get('here') is True))
+            except (ValueError, AttributeError) as e:
+                self._json(400, {'error': str(e)})
+            except OSError as e:
+                self._json(500, {'error': f'the choice could not be kept: {e}'})
 
         def _api(self, url):
             parts = [unquote(p) for p in url.path[len('/api/'):].split('/') if p]

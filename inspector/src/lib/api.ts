@@ -6,12 +6,17 @@
 
 export type Severity = 'error' | 'warning' | 'info';
 
+/** Whose a file is: what may be changed here, and what comes from elsewhere. */
+export type Origin = 'project' | 'external' | 'core';
+
 export interface Issue {
 	severity: Severity;
 	code: string;
 	path: string;
 	message: string;
 	plugin: string | null;
+	/** The plugins it concerns: the one named, or those that write the node. */
+	plugins: string[];
 }
 
 export interface PluginInfo {
@@ -22,6 +27,9 @@ export interface PluginInfo {
 	dir: string;
 	data_files: string[];
 	sources: string[];
+	origin: Origin;
+	/** The repository it comes from. */
+	from: string;
 }
 
 export interface AppSummary {
@@ -80,6 +88,8 @@ export interface EndpointInfo {
 	docstring: string;
 	file?: string;
 	line?: number;
+	origin?: Origin;
+	from?: string;
 }
 
 export interface CatalogKey {
@@ -191,7 +201,5 @@ export const api = {
 	restart: () => fetch('/api/restart', { method: 'POST' })
 };
 
-/** A link that opens the file at the line in the editor, for whoever has VS Code. */
-export function editorLink(file: string, line?: number): string {
-	return `vscode://file${file}${line ? `:${line}` : ''}`;
-}
+/** The last pieces of a path, whatever its slashes. */
+export const tail = (file: string, n: number) => file.split(/[\\/]/).slice(-n).join('/');

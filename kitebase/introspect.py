@@ -208,6 +208,31 @@ def _get(data: Any, steps: Sequence[Step]) -> Any:
     return data
 
 
+# ── Whose it is ────────────────────────────────────────────────────────────────
+#
+# What a developer may change here, and what comes from elsewhere. It is a
+# property of the place a file is in, so a plugin says it for all it writes: a
+# node written by a shared plugin and by one of the project is a shared thing the
+# project extends.
+
+CORE = Path(__file__).resolve().parent
+
+
+def origin(app: Any, path: Any) -> Dict[str, str]:
+    """`origin` of a file or folder, 'project', 'external' or 'core', and the name of
+    the repository it comes `from`. Links are followed: a shared plugin linked into the
+    application is still shared, and so is a repository kept inside it."""
+    where = Path(path).resolve()
+    root = Path(app.plugins.app_root).resolve()
+    if where.is_relative_to(CORE):
+        return {'origin': 'core', 'from': 'kitebase'}
+    repository = next((p for p in [where, *where.parents] if (p / '.git').exists()), None)
+    inside = where.is_relative_to(root)
+    if inside and (repository is None or root.is_relative_to(repository)):
+        return {'origin': 'project', 'from': root.name}
+    return {'origin': 'external', 'from': repository.name if repository else where.parent.name}
+
+
 # ── The application ────────────────────────────────────────────────────────────
 
 def app_summary(app: Any) -> Dict[str, Any]:
@@ -224,6 +249,7 @@ def app_summary(app: Any) -> Dict[str, Any]:
                 'dir': str(pm.plugins[name].plugin_dir),
                 'data_files': [f.name for f in pm.plugins[name].data_files],
                 'sources': [f.name for f in pm.plugins[name].sources],
+                **origin(app, pm.plugins[name].plugin_dir),
             }
             for name in pm.sorted
         ],
@@ -242,7 +268,17 @@ def _count(section: Any) -> int:
 
 
 def issues(app: Any) -> List[Dict[str, Any]]:
-    return run_checks(app)
+    """What `check` says, each with the `plugins` it concerns: the one it names, or
+    those that write the node it is about."""
+    def concerned(issue: Dict[str, Any]) -> List[str]:
+        if issue.get('plugin'):
+            return [issue['plugin']]
+        try:
+            return writers(app, parse_path(app.plugins.data, issue['path']))
+        except (KeyError, ValueError, TypeError):       # not a node of the tree
+            return []
+
+    return [{**issue, 'plugins': concerned(issue)} for issue in run_checks(app)]
 
 
 def catalog(app: Any) -> Dict[str, Any]:
@@ -274,8 +310,9 @@ def _endpoints() -> Dict[str, Any]:
     return _ENDPOINTS
 
 
-def endpoints() -> Dict[str, Dict[str, Any]]:
-    """Every registered operation, with its docstring and where it is written."""
+def endpoints(app: Any = None) -> Dict[str, Dict[str, Any]]:
+    """Every registered operation, with its docstring, where it is written and, with
+    the application, whose it is."""
     out = {}
     for name, fn in sorted(_endpoints().items()):
         doc = inspect.cleandoc(getattr(fn, '__doc__', None) or '')
@@ -289,6 +326,8 @@ def endpoints() -> Dict[str, Dict[str, Any]]:
             entry['line'] = inspect.getsourcelines(fn)[1]
         except (OSError, TypeError):
             pass
+        if app is not None and entry.get('file'):
+            entry.update(origin(app, entry['file']))
         out[name] = entry
     return out
 

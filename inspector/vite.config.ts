@@ -11,6 +11,6 @@ export default defineConfig({
 	base: './',
 	build: { outDir: '../kitebase/inspector_ui', emptyOutDir: true },
 	server: {
-		proxy: { '/api': { target: backend, changeOrigin: true } }
+		proxy: { '/api': { target: backend, changeOrigin: true, headers: { Origin: backend } } }
 	}
 });

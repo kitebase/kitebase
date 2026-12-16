@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, type Catalog, type CatalogKey } from '../lib/api';
+	import Plugin from '../lib/Plugin.svelte';
 	import { href } from '../lib/router.svelte';
 
 	// The keys the YAML is written with, by form, and what each one means
@@ -83,7 +84,7 @@
 						<tr>
 							<td class="mono small">{#if t}<a href={href('tables', t)}>{u.path}</a>{:else}{u.path}{/if}</td>
 							<td class="mono small">{show(u.value)}</td>
-							<td class="right">{#if u.plugin}<span class="badge">{u.plugin}</span>{/if}</td>
+							<td class="right">{#if u.plugin}<Plugin name={u.plugin} />{/if}</td>
 						</tr>
 					{/each}
 				</tbody>

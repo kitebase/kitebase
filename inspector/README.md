@@ -18,6 +18,17 @@ The server is `kitebase/inspector.py`, standard library only, listening on
 as it runs. When the plugins' files change the page says so, and composes the
 application again on request.
 
+Each plugin has the colour of whose it is: the project, another repository, the
+core. "Only what the project writes" leaves in what the project adds or extends.
+
+A file opens in the editor chosen on the page: VS Code at first, VSCodium, Cursor,
+Windsurf, Zed, PyCharm, IntelliJ IDEA, any other by its link
+(`myeditor://open?file={file}&line={line}`), or the path and the line copied. The
+choice is yours and not of the project: it is kept in
+`~/.config/kitebase/inspector.yaml` (`%APPDATA%\kitebase` on Windows), for every
+project or for one. The link works where the editor registered it with the system,
+which its installer does; only VS Code on Linux has been tried.
+
 This directory is the page: Svelte 5 and Vite, no SvelteKit and no
 `@kitebase/ui` (the inspector has to work when the descriptors are broken).
 It compiles into `kitebase/inspector_ui/`, which git ignores. Compiling needs

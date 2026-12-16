@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte';
 	import { api, type Issue, type Severity } from '../lib/api';
 	import { href } from '../lib/router.svelte';
+	import { origins } from '../lib/origins.svelte';
+	import Plugin from '../lib/Plugin.svelte';
 	import SortHead from '../lib/SortHead.svelte';
 	import { Sorter } from '../lib/sorter.svelte';
 
@@ -24,7 +26,7 @@
 		Code: (i) => i.code,
 		Where: (i) => i.path,
 		Message: (i) => i.message,
-		Plugin: (i) => i.plugin,
+		Plugin: (i) => i.plugins.join(' '),
 	});
 
 	const inTree = (path: string) => roots.has(path.split(/[.[]/)[0]);
@@ -33,9 +35,9 @@
 
 	const filtered = $derived(
 		(issues ?? []).filter((i) => {
-			if (!shown[i.severity]) return false;
+			if (!shown[i.severity] || !origins.shows(i.plugins)) return false;
 			const q = query.trim().toLowerCase();
-			return !q || `${i.code} ${i.path} ${i.message} ${i.plugin ?? ''}`.toLowerCase().includes(q);
+			return !q || `${i.code} ${i.path} ${i.message} ${i.plugins.join(' ')}`.toLowerCase().includes(q);
 		})
 	);
 </script>
@@ -61,8 +63,10 @@
 					<td class="mono small">{i.code}</td>
 					<td class="mono small">{#if inTree(i.path)}<a href={href('tree', i.path)}>{i.path}</a>{:else}{i.path}{/if}</td>
 					<td class="small">{i.message}</td>
-					<td>{#if i.plugin}<span class="badge">{i.plugin}</span>{/if}</td>
+					<td>{#each i.plugins as p (p)}<Plugin name={p} />{/each}</td>
 				</tr>
+			{:else}
+				<tr><td colspan="5" class="faint small">Nothing here{origins.mine ? ' of the project' : ''}</td></tr>
 			{/each}
 		</tbody>
 	</table>

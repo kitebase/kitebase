@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, type ColumnInfo, type TableInfo } from '../lib/api';
 	import { href } from '../lib/router.svelte';
+	import Plugin from '../lib/Plugin.svelte';
 	import Snippet from './Snippet.svelte';
 
 	// A table as it runs, and where each piece of it was written: for a column,
@@ -33,7 +34,7 @@
 	<h1 class="mono">{table.name}</h1>
 	<p>
 		{#if table.attributes.label}<strong>{table.attributes.label}</strong>{/if}
-		declared by {#each table.plugins as p (p)}<span class="badge accent">{p}</span>{/each}
+		declared by {#each table.plugins as p (p)}<Plugin name={p} />{/each}
 		{#if table.attributes.mixins}mixins {#each table.attributes.mixins as string[] as m (m)}<span class="badge">{m}</span>{/each}{/if}
 	</p>
 
@@ -48,7 +49,7 @@
 							<td class="mono"><strong>{c.name}</strong></td>
 							<td class="mono small">{c.type ?? ''}</td>
 							<td>
-								{#each plugins(c) as p (p)}<span class="badge">{p}</span>{/each}
+								{#each plugins(c) as p (p)}<Plugin name={p} />{/each}
 								{#if c.origin.kind === 'mixin'}<span class="small muted">from {c.origin.type}</span>{/if}
 							</td>
 							<td class="small">{c.attributes.nullable === false ? 'no' : ''}</td>
