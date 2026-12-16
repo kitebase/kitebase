@@ -60,6 +60,7 @@ jobs:
         shell: bash
         run: |
           uv sync
+          uv run --no-sync playwright install --with-deps chromium    # prints the PDFs
           failed=
           for tests in ../plugins/*/tests; do
             echo "== $tests"
