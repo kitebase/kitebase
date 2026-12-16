@@ -13,6 +13,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       # The workspace layout: the commons beside the server, as the tests expect,
       # and the renderer the reports plugin prints with.
@@ -53,7 +54,8 @@ jobs:
         working-directory: server
         run: uv run --no-sync pytest -p no:warnings
       # One process per plugin: each suite composes an application of its own,
-      # and two in one process would define the same tables twice.
+      # and two in one process would define the same tables twice. A test still
+      # running after 20 seconds prints where it is: a hang is read in the log.
       - name: Commons tests
         if: success() || failure()
         working-directory: commons/demo
@@ -64,6 +66,6 @@ jobs:
           failed=
           for tests in ../plugins/*/tests; do
             echo "== $tests"
-            uv run --no-sync pytest -q -p no:warnings "$tests" || failed="$failed $tests"
+            uv run --no-sync pytest -q -p no:warnings -o faulthandler_timeout=20 "$tests" || failed="$failed $tests"
           done
           [ -z "$failed" ] || { echo "::error::failed:$failed"; exit 1; }
