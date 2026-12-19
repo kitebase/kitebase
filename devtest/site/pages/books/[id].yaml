@@ -2,6 +2,14 @@
 # read as the visitor may, so a book off the English shelf is no page (404).
 title: "{record.title}"
 description: "{record.title}, in the catalogue of the Town library."
+# What the page is about, from the same record it shows
+schema_org:
+  type: Book
+  name: "{record.title}"
+  image: "{record.cover}"
+  isbn: "{record.isbn}"
+  numberOfPages: "{record.pages}"
+  datePublished: "{record.first_published}"
 
 record:
   query:

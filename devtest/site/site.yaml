@@ -2,7 +2,14 @@
 title: Town library
 theme: default
 lang: en
-footer: Town library, a kitebase demo
+footer: Town library, 1 Library Lane, Springfield. A kitebase demo.
+# Who the site belongs to, for the search engines: on the home page, beside the WebSite
+# the plugin adds by the title. Only what the pages show (the address is in the footer).
+schema_org:
+  type: Library
+  name: Town library
+  url: /
+  address: {type: PostalAddress, streetAddress: 1 Library Lane, addressLocality: Springfield}
 nav:
   - {label: Home, href: /}
   - {label: About, href: /about}
