@@ -3784,7 +3784,7 @@
    "$plugin": "wizards"
   },
   "product_demo_form": {
-   "title": "Scheda prodotto",
+   "title": "Product sheet",
    "access": "playground.demos",
    "content": {
     "$ref": "views.product_demo_form",
@@ -6309,8 +6309,8 @@
    "source": {
     "autofocus": "name",
     "data": {
-     "name": "Tavolo Scandinavo",
-     "sku": "TAV-SCAND-001",
+     "name": "Scandinavian table",
+     "sku": "TBL-SCAND-001",
      "category_id": 2,
      "status": "active",
      "price": 349.9,
@@ -6326,9 +6326,9 @@
      "supplier_code": "SC-9921",
      "lead_time": 14,
      "min_order": 5,
-     "short_desc": "Tavolo in rovere massello, design nordico minimale.",
-     "notes": "Disponibile anche in finitura noce. Montaggio richiesto.",
-     "internal_notes": "Margine sotto target — rivedere prezzo Q3.",
+     "short_desc": "Solid oak table, minimal Nordic design.",
+     "notes": "Also available in a walnut finish. Assembly required.",
+     "internal_notes": "Margin below target, review the price in Q3.",
      "$plugin": "wizards"
     },
     "$plugin": "wizards"
@@ -6347,7 +6347,7 @@
    "layout": [
     {
      "type": "label",
-     "text": "Anagrafica prodotto",
+     "text": "Product data",
      "style": "heading",
      "$plugin": "wizards"
     },
@@ -6358,54 +6358,54 @@
        "fields": [
         {
          "name": "name",
-         "label": "Nome",
+         "label": "Name",
          "required": true
         },
         {
          "name": "sku",
-         "label": "Codice (SKU)"
+         "label": "Code (SKU)"
         },
         {
          "name": "category_id",
-         "label": "Categoria",
+         "label": "Category",
          "widget": "combobox",
          "width": "55%",
          "choices": [
           {
            "value": 1,
-           "label": "Sedie"
+           "label": "Chairs"
           },
           {
            "value": 2,
-           "label": "Tavoli"
+           "label": "Dining tables"
           },
           {
            "value": 3,
-           "label": "Armadi"
+           "label": "Wardrobes"
           },
           {
            "value": 4,
-           "label": "Illuminazione"
+           "label": "Lighting"
           }
          ]
         },
         {
          "name": "status",
-         "label": "Stato",
+         "label": "Status",
          "widget": "combobox",
          "width": "45%",
          "choices": [
           {
            "value": "draft",
-           "label": "Bozza"
+           "label": "Draft"
           },
           {
            "value": "active",
-           "label": "Attivo"
+           "label": "Active"
           },
           {
            "value": "discontinued",
-           "label": "Fuori produzione"
+           "label": "Discontinued"
           }
          ]
         }
@@ -6415,7 +6415,7 @@
        "fields": [
         {
          "name": "price",
-         "label": "Prezzo",
+         "label": "Price",
          "type": "Float",
          "widget": "number",
          "width": "50%",
@@ -6425,7 +6425,7 @@
         },
         {
          "name": "cost",
-         "label": "Costo",
+         "label": "Cost",
          "type": "Float",
          "widget": "number",
          "width": "50%",
@@ -6435,7 +6435,7 @@
         },
         {
          "name": "vat",
-         "label": "IVA %",
+         "label": "VAT %",
          "type": "Int",
          "width": "80px"
         },
@@ -6444,12 +6444,12 @@
         },
         {
          "name": "launch_date",
-         "label": "Data lancio",
+         "label": "Launch date",
          "type": "Date"
         },
         {
          "name": "active",
-         "label": "In catalogo",
+         "label": "In the catalogue",
          "type": "Boolean"
         }
        ]
@@ -6465,30 +6465,30 @@
      "type": "tabs",
      "pages": [
       {
-       "label": "Dimensioni",
+       "label": "Dimensions",
        "layout": [
         {
          "type": "section",
-         "label": "Misure (cm) e peso",
+         "label": "Size (cm) and weight",
          "border": true,
          "columns": [
           {
            "fields": [
             {
              "name": "width",
-             "label": "Larghezza",
+             "label": "Width",
              "type": "Int",
              "width": "33%"
             },
             {
              "name": "depth",
-             "label": "Profondità",
+             "label": "Depth",
              "type": "Int",
              "width": "33%"
             },
             {
              "name": "height",
-             "label": "Altezza",
+             "label": "Height",
              "type": "Int",
              "width": "33%"
             },
@@ -6497,7 +6497,7 @@
             },
             {
              "name": "weight",
-             "label": "Peso (kg)",
+             "label": "Weight (kg)",
              "type": "Float",
              "width": "120px"
             }
@@ -6508,7 +6508,7 @@
        ]
       },
       {
-       "label": "Fornitore",
+       "label": "Supplier details",
        "layout": [
         {
          "type": "row",
@@ -6519,13 +6519,13 @@
            "layout": [
             {
              "type": "section",
-             "label": "Anagrafica",
+             "label": "Supplier data",
              "columns": [
               {
                "fields": [
                 {
                  "name": "supplier_id",
-                 "label": "Fornitore",
+                 "label": "Supplier",
                  "widget": "combobox",
                  "choices": [
                   {
@@ -6544,7 +6544,7 @@
                 },
                 {
                  "name": "supplier_code",
-                 "label": "Codice fornitore"
+                 "label": "Supplier code"
                 }
                ]
               }
@@ -6558,18 +6558,18 @@
            "layout": [
             {
              "type": "section",
-             "label": "Approvvigionamento",
+             "label": "Purchasing",
              "columns": [
               {
                "fields": [
                 {
                  "name": "lead_time",
-                 "label": "Lead time (gg)",
+                 "label": "Lead time (days)",
                  "type": "Int"
                 },
                 {
                  "name": "min_order",
-                 "label": "Ordine minimo",
+                 "label": "Minimum order",
                  "type": "Int"
                 }
                ]
@@ -6583,11 +6583,11 @@
        ]
       },
       {
-       "label": "Note",
+       "label": "Notes",
        "layout": [
         {
          "type": "label",
-         "text": "Pubbliche",
+         "text": "Public",
          "style": "subheading"
         },
         {
@@ -6597,7 +6597,7 @@
            "fields": [
             {
              "name": "short_desc",
-             "label": "Descrizione breve",
+             "label": "Short description",
              "widget": "textarea"
             }
            ]
@@ -6606,7 +6606,7 @@
            "fields": [
             {
              "name": "notes",
-             "label": "Note",
+             "label": "Notes",
              "widget": "textarea"
             }
            ]
@@ -6618,7 +6618,7 @@
         },
         {
          "type": "label",
-         "text": "Interne",
+         "text": "Internal",
          "style": "subheading"
         },
         {
@@ -6628,7 +6628,7 @@
            "fields": [
             {
              "name": "internal_notes",
-             "label": "Note interne",
+             "label": "Internal notes",
              "widget": "textarea"
             }
            ]

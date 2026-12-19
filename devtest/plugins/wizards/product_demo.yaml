@@ -1,15 +1,15 @@
-# Demo DataForm sofisticato — layout engine completo, descriptor-driven.
+# A rich DataForm demo: the whole layout engine, driven by the descriptor.
 #
-# Caricato dal plugin system (deep_merge a startup) e servito via get_page:
-#   product_demo_form — DataForm con layout column-first, tabs, width%/px, filler.
+# Loaded by the plugin system and served by get_page:
+#   product_demo_form   DataForm with column-first layout, tabs, width %/px, filler.
 #
-# I dati di default vivono in source.data: il frontend li legge dal descriptor
-# e li passa a DataForm come binding locale (Mode 4), nessun model/DB.
+# The data lives in source.data: the client reads it from the descriptor and
+# hands it to DataForm as a local binding (Mode 4), with no model and no database.
 
 pages:
 
   product_demo_form:
-    title: Scheda prodotto
+    title: Product sheet
     access: playground.demos
     content:
       $ref: "views.product_demo_form"
@@ -21,9 +21,9 @@ views:
     source:
       autofocus: name
       data:
-        # Generale
-        name: Tavolo Scandinavo
-        sku: TAV-SCAND-001
+        # General
+        name: Scandinavian table
+        sku: TBL-SCAND-001
         category_id: 2
         status: active
         price: 349.90
@@ -31,20 +31,20 @@ views:
         vat: 22
         active: true
         launch_date: "2026-03-01"
-        # Dimensioni
+        # Dimensions
         width: 120
         depth: 80
         height: 75
         weight: 18.5
-        # Fornitore
+        # Supplier
         supplier_id: 1
         supplier_code: SC-9921
         lead_time: 14
         min_order: 5
         # Note
-        short_desc: Tavolo in rovere massello, design nordico minimale.
-        notes: Disponibile anche in finitura noce. Montaggio richiesto.
-        internal_notes: Margine sotto target — rivedere prezzo Q3.
+        short_desc: Solid oak table, minimal Nordic design.
+        notes: Also available in a walnut finish. Assembly required.
+        internal_notes: Margin below target, review the price in Q3.
     policy:
       editable: true
     actions:
@@ -52,93 +52,93 @@ views:
     layout:
 
       - type: label
-        text: Anagrafica prodotto
+        text: Product data
         style: heading
 
-      # section column-first: 2 colonne, campi affiancati con width %/px + filler
+      # Column-first section: two columns, fields side by side with width %/px and filler
       - type: section
         columns:
           - fields:
               - name: name
-                label: Nome
+                label: Name
                 required: true
               - name: sku
-                label: Codice (SKU)
+                label: Code (SKU)
               - name: category_id
-                label: Categoria
+                label: Category
                 widget: combobox
                 width: "55%"
                 choices:
-                  - { value: 1, label: Sedie }
-                  - { value: 2, label: Tavoli }
-                  - { value: 3, label: Armadi }
-                  - { value: 4, label: Illuminazione }
+                  - { value: 1, label: Chairs }
+                  - { value: 2, label: Dining tables }
+                  - { value: 3, label: Wardrobes }
+                  - { value: 4, label: Lighting }
               - name: status
-                label: Stato
+                label: Status
                 widget: combobox
                 width: "45%"
                 choices:
-                  - { value: draft,        label: Bozza }
-                  - { value: active,       label: Attivo }
-                  - { value: discontinued, label: Fuori produzione }
+                  - { value: draft,        label: Draft }
+                  - { value: active,       label: Active }
+                  - { value: discontinued, label: Discontinued }
           - fields:
               - name: price
-                label: Prezzo
+                label: Price
                 type: Float
                 widget: number
                 width: "50%"
                 widget_props: { prefix: "€" }
               - name: cost
-                label: Costo
+                label: Cost
                 type: Float
                 widget: number
                 width: "50%"
                 widget_props: { prefix: "€" }
               - name: vat
-                label: IVA %
+                label: VAT %
                 type: Int
                 width: "80px"
               - filler:
               - name: launch_date
-                label: Data lancio
+                label: Launch date
                 type: Date
               - name: active
-                label: In catalogo
+                label: In the catalogue
                 type: Boolean
 
       - type: hr
 
-      # tabs multi-pagina
+      # Tabs with several pages
       - type: tabs
         pages:
 
-          - label: Dimensioni
+          - label: Dimensions
             layout:
               - type: section
-                label: Misure (cm) e peso
+                label: Size (cm) and weight
                 border: true
                 columns:
                   - fields:
                       - name: width
-                        label: Larghezza
+                        label: Width
                         type: Int
                         width: "33%"
                       - name: depth
-                        label: Profondità
+                        label: Depth
                         type: Int
                         width: "33%"
                       - name: height
-                        label: Altezza
+                        label: Height
                         type: Int
                         width: "33%"
                       - filler:
                       - name: weight
-                        label: Peso (kg)
+                        label: Weight (kg)
                         type: Float
                         width: "120px"
 
-          - label: Fornitore
-            # row + col eterogeneo: due sezioni affiancate
+          - label: Supplier details
+            # Row and col: two sections side by side
             layout:
               - type: row
                 children:
@@ -146,55 +146,55 @@ views:
                     weight: 1
                     layout:
                       - type: section
-                        label: Anagrafica
+                        label: Supplier data
                         columns:
                           - fields:
                               - name: supplier_id
-                                label: Fornitore
+                                label: Supplier
                                 widget: combobox
                                 choices:
                                   - { value: 1, label: Nordic Wood S.r.l. }
                                   - { value: 2, label: Faggio & Co. }
                                   - { value: 3, label: Industrie Legno SPA }
                               - name: supplier_code
-                                label: Codice fornitore
+                                label: Supplier code
                   - type: col
                     weight: 1
                     layout:
                       - type: section
-                        label: Approvvigionamento
+                        label: Purchasing
                         columns:
                           - fields:
                               - name: lead_time
-                                label: Lead time (gg)
+                                label: Lead time (days)
                                 type: Int
                               - name: min_order
-                                label: Ordine minimo
+                                label: Minimum order
                                 type: Int
 
-          - label: Note
-            # nested: section a 2 colonne dentro il tab (short_desc | notes)
+          - label: Notes
+            # Nested: a two-column section inside the tab (short_desc, notes)
             layout:
               - type: label
-                text: Pubbliche
+                text: Public
                 style: subheading
               - type: section
                 columns:
                   - fields:
                       - name: short_desc
-                        label: Descrizione breve
+                        label: Short description
                         widget: textarea
                   - fields:
                       - name: notes
-                        label: Note
+                        label: Notes
                         widget: textarea
               - type: hr
               - type: label
-                text: Interne
+                text: Internal
                 style: subheading
               - type: section
                 columns:
                   - fields:
                       - name: internal_notes
-                        label: Note interne
+                        label: Internal notes
                         widget: textarea
