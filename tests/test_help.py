@@ -857,3 +857,32 @@ def test_a_plugin_that_adds_a_field_is_told_with_the_page_and_in_the_manual(adde
     # Whose the page is comes first, then who adds to it; one that touches no page is not there
     assert [p for p, _title in help_merge(added, 'doc_list').abouts] == ['bench', 'extra']
     assert [d.root for d in help_manual(added).abouts] == ['about/bench', 'about/extra', 'about/quiet']
+
+
+def test_a_generated_junction_column_is_named_by_the_end_it_reaches(app):
+    columns = {c.name: c for c in app.tables['DocOwner'].effective_columns}
+    assert columns['owner_id'].attributes['label'] == 'Owner'
+    assert columns['doc_id'].attributes['label'] == 'Doc'
+
+
+def test_a_field_of_a_nested_form_takes_the_label_and_help_of_its_column(tmp_path, monkeypatch):
+    plugin = tmp_path / 'plugins' / 'nest'
+    plugin.mkdir(parents=True)
+    (plugin / 'config.yaml').write_text(yaml.safe_dump({'name': 'nest', 'version': '0.0.1'}), encoding='utf-8')
+    (plugin / 'model.yaml').write_text(yaml.safe_dump({'tables': {'Item': {'name': 'items', 'columns': [
+        {'name': 'id', 'type': 'Integer', 'primary_key': True, 'autoincrement': True},
+        {'name': 'kind_id', 'type': 'Integer', 'label': 'Kind', 'help': 'What it is.'},
+    ]}}}), encoding='utf-8')
+    (plugin / 'pages.yaml').write_text(yaml.safe_dump({
+        'pages': {'item_list': {
+            'title': 'Items',
+            'content': {'type': 'table', 'source': {'model': 'Item'}, 'columns': [{'field': 'id'}]},
+            'panels': [{'id': 'detail', 'pos': 'bottom', 'type': 'form', 'source': {'model': 'Item'},
+                        'fields': [{'name': 'kind_id'}]}],
+        }},
+        'menus': {'main': {'label': 'Nest'}},
+        'menu_items': {'items': {'label': 'Items', 'action': 'stack_push', 'panel': 'item_list'}},
+    }), encoding='utf-8')
+    (tmp_path / 'config.yaml').write_text(yaml.safe_dump({'name': 'nest', 'plugins': ['plugins']}), encoding='utf-8')
+    told = fields(help_merge(load(tmp_path, monkeypatch), 'item_list'))['Item.kind_id']
+    assert (told.label, told.text) == ('Kind', 'What it is.')

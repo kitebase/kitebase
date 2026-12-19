@@ -787,6 +787,8 @@ class DbTable:
             'type': resolved.inheritance[-1] if resolved and resolved.inheritance else key['type'],
             'nullable': False,
             'foreign_key': {'target': f'{target_table}.{target_key}'},
+            # Generated, so nowhere to write a label: the end it reaches names it
+            'label': foreign.attributes.get('label') or target_table,
             'plugin': self.plugins[0] if self.plugins else None,
         }
         # Whatever shapes the key's type must shape the column pointing at it: a

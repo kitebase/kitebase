@@ -4,6 +4,7 @@ tables:
     columns:
       - name: employee_id
         type: ShortStr
+        label: Employee ID
         unique: true
         nullable: true
 
@@ -123,11 +124,13 @@ tables:
         nullable: false
 
       - name: library_user_id
+        label: Member
         nullable: false
         foreign_key:
           target: LibraryUser.id
 
       - name: book_id
+        label: Book
         doc: "A review is edited inside the book's form and still outlives it: lifetime and editing surface are independent axes, and saying so settles the question."
         nullable: false
         foreign_key:
@@ -159,11 +162,13 @@ tables:
         nullable: true
 
       - name: library_user_id
+        label: Member
         nullable: false
         foreign_key:
           target: LibraryUser.id
 
       - name: book_id
+        label: Book
         doc: "A loan is a journal entry, edited inside the book's form behind a button and not a part of the book: deleting a book leaves its history standing."
         nullable: false
         foreign_key:

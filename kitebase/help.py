@@ -470,9 +470,21 @@ class _Merge:
         name = node['name']
         if name == skip:
             return
+        node = self.with_column(node, model)
         if not node.get('readonly'):
             self.how(node)
         self.add_field(f'{model or "form"}.{name}', node, group)
+
+    def with_column(self, node: Dict[str, Any], model: Optional[str]) -> Dict[str, Any]:
+        """The field over what its column declares, as a page gives it: a form nested
+        in a layout is not filled by the page, and its fields would lose the label
+        and the help of the column."""
+        table = self.app.tables.get(model) if model else None
+        col = next((c for c in table.effective_columns if c.name == node['name']), None) \
+            if table is not None else None
+        if col is None or col.attributes.get('secret'):
+            return node
+        return {**field_from_column(col), **node}
 
     def how(self, node: Dict[str, Any]) -> None:
         """How this field is filled in: the nearest `help_how` from the field up the

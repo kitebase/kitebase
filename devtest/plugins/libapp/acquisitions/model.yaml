@@ -120,6 +120,7 @@ tables:
         type: ID
 
       - name: purchase_order_id
+        label: Order
         doc: A part of its order, which goes when the order goes.
         nullable: false
         foreign_key:
@@ -190,6 +191,7 @@ tables:
         type: ID
 
       - name: receipt_id
+        label: Receipt
         nullable: false
         foreign_key:
           target: Receipt.id

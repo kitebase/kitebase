@@ -145,6 +145,7 @@ tables:
 
       - name: isbn
         type: String
+        label: ISBN
         length: 50
         nullable: false
         unique: false

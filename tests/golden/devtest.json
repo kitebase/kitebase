@@ -626,6 +626,7 @@
     {
      "name": "employee_id",
      "type": "ShortStr",
+     "label": "Employee ID",
      "unique": true,
      "nullable": true,
      "$plugin": "library"
@@ -1632,6 +1633,7 @@
     {
      "name": "isbn",
      "type": "SKU",
+     "label": "ISBN",
      "length": 50,
      "nullable": false,
      "unique": false,
@@ -1957,6 +1959,7 @@
     },
     {
      "name": "purchase_order_id",
+     "label": "Order",
      "doc": "A part of its order, which goes when the order goes.",
      "nullable": false,
      "foreign_key": {
@@ -2064,6 +2067,7 @@
     },
     {
      "name": "receipt_id",
+     "label": "Receipt",
      "nullable": false,
      "foreign_key": {
       "target": "Receipt.id",
@@ -2215,6 +2219,7 @@
     },
     {
      "name": "library_user_id",
+     "label": "Member",
      "nullable": false,
      "foreign_key": {
       "target": "LibraryUser.id"
@@ -2223,6 +2228,7 @@
     },
     {
      "name": "book_id",
+     "label": "Book",
      "doc": "A review is edited inside the book's form and still outlives it: lifetime and editing surface are independent axes, and saying so settles the question.",
      "nullable": false,
      "foreign_key": {
@@ -2272,6 +2278,7 @@
     },
     {
      "name": "library_user_id",
+     "label": "Member",
      "nullable": false,
      "foreign_key": {
       "target": "LibraryUser.id"
@@ -2280,6 +2287,7 @@
     },
     {
      "name": "book_id",
+     "label": "Book",
      "doc": "A loan is a journal entry, edited inside the book's form behind a button and not a part of the book: deleting a book leaves its history standing.",
      "nullable": false,
      "foreign_key": {
