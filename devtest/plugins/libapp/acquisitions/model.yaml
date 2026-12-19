@@ -87,13 +87,14 @@ tables:
           - { value: waiting, label: Waiting for reprints }
           - { value: fulfilled, label: Fulfilled }
 
-  # A small table typed by hand, with a code: the bench of `code_field`, which
-  # replaces the id in every exact match (typing 30 finds the code 30, never
-  # the record numbered 30).
   PaymentMethod:
     name: payment_methods
     label: Payment method
     help: The ways an order can be paid.
+    doc: |
+      A small table typed by hand, with a code: the bench of `code_field`, which
+      replaces the id in every exact match (typing 30 finds the code 30, never
+      the record numbered 30).
     tags: [reference]
     code_field: code
     columns:
@@ -170,10 +171,10 @@ tables:
         foreign_key:
           target: Publisher.id
 
-      # The number on the publisher's delivery note.
       - name: reference
         type: String
         label: Delivery note
+        help: The number on the publisher's delivery note.
         length: 50
         nullable: true
 
@@ -207,13 +208,14 @@ tables:
         type: Quantity
         nullable: false
 
-      # The order row this one fills, when it fills one: a book can also
-      # arrive that nobody ordered. The order outlives its receipts and the
-      # other way round, so neither deletes the other. No form fills it: the
-      # seed does, as the case for the receipt against the orders (README,
-      # "Still to come").
       - name: purchase_order_line_id
         label: Order row
+        doc: |
+          The order row this one fills, when it fills one: a book can also
+          arrive that nobody ordered. The order outlives its receipts and the
+          other way round, so neither deletes the other. No form fills it: the
+          seed does, as the case for the receipt against the orders (README,
+          "Still to come").
         nullable: true
         foreign_key:
           target: PurchaseOrderLine.id

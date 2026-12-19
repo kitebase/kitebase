@@ -44,9 +44,9 @@ tables:
 
   Author:
     columns:
-      # The folder Author/000/<id>/documents/, read from disk.
       - name: documents
         help: What the library keeps about this author, such as contracts and letters.
+        doc: The folder Author/000/<id>/documents/, read from disk.
         type: Files
         root: records
         accept: [pdf, jpg, jpeg, png]
@@ -62,11 +62,12 @@ tables:
         type: Name
         index: False
 
-      # Laid out by record: uploaded once the reader is saved.
       - name: card
         type: Image
         root: records
         label: Library card
+        help: It can be uploaded once the reader is saved.
+        doc: Laid out by record, so the reader must have an id first.
 
       - name: address
         type: Address

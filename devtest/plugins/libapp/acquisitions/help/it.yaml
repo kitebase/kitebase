@@ -50,6 +50,10 @@ tables.PurchaseOrderLine.columns.discount:
   en: The discount on this line. A new line starts from the discount set in the header.
   it: ''
 
+tables.Receipt.columns.reference:
+  en: The number on the publisher's delivery note.
+  it: Il numero sul documento di trasporto dell'editore.
+
 pages.purchaseorder_list:
   en: The orders sent to the publishers, newest first. Open one to read or change it, or add a new one.
   it: Gli ordini mandati agli editori, i più recenti per primi. Aprine uno per leggerlo o cambiarlo, o aggiungine uno nuovo.

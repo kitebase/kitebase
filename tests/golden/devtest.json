@@ -16,6 +16,7 @@
   },
   "ShortStr": {
    "base": "String",
+   "doc": "A chain, one decision per link: `ShortStr` fixes a width, `Code` adds the\nindex, `UpperStr` the case. A column then names the combination it wants\ninstead of restating it, and a decision added to a link reaches everything\nbelow it, which is also how an application extends the vocabulary, by\nhanging its own link off the one that already says most of what it means.\n",
    "length": 32,
    "$plugin": "common"
   },
@@ -334,6 +335,7 @@
   "$plugin": "common",
   "TagVocabulary": {
    "label": "Tag",
+   "doc": "Labels that only classify and filter. Nothing computes on them; a\nset of values something computes on is a CodeSet, or a column of its own.\n\nA table gets tags with a vocabulary and a junction, written out\n(README.md): the vocabulary takes this mixin, the junction declares\n`field: true` on the end of the tagged table.\n",
    "columns": [
     {
      "name": "id",
@@ -346,11 +348,13 @@
      "length": 250,
      "nullable": false,
      "label": "Name",
+     "doc": "As the first person who wrote it spelled it. Peach and peach are one\ntag: `name_key` says so. It may be a path, Customers/Riverside\n(model.py).\n",
      "$plugin": "tags"
     },
     {
      "name": "name_key",
      "type": "String",
+     "doc": "The name folded for comparison: case and spacing do not make a new\ntag. Filled by the mixin on every write through the ORM, so a form\nnever sends it; nullable only for that reason, the mixin never leaves\nit empty.\n",
      "length": 250,
      "nullable": true,
      "unique": true,
@@ -394,6 +398,7 @@
      "nullable": false,
      "default": "''",
      "label": "Table",
+     "doc": "The subject: a document (its root), or empty for a lease about no\nrecord.\n",
      "$plugin": "transient"
     },
     {
@@ -411,12 +416,14 @@
      "length": 80,
      "nullable": false,
      "label": "Holder",
+     "doc": "Who holds it: `user:<id>`, `work:<key>`, the name of a process.\n",
      "$plugin": "transient"
     },
     {
      "name": "user_id",
      "type": "Integer",
      "label": "User id",
+     "doc": "For whom it shows, and the name others see.",
      "$plugin": "transient"
     },
     {
@@ -431,6 +438,7 @@
      "type": "String",
      "length": 200,
      "label": "Doing",
+     "doc": "What the holder is doing, in its own words: the last state, not a log.\n",
      "$plugin": "transient"
     },
     {
@@ -451,6 +459,7 @@
      "nullable": false,
      "default": false,
      "label": "Cancellable",
+     "doc": "Whether the current phase may stop, and whether someone asked it to.",
      "$plugin": "transient"
     },
     {
@@ -510,6 +519,7 @@
   "Setting": {
    "name": "settings",
    "label": "Setting",
+   "doc": "What the installation decided, one row per key: a key without a row\nfollows the default of the catalog, a key with one keeps its value even\nwhen the catalog's default changes. Restoring the default deletes the row.\nConfiguration only: the state an operation writes (counters, the last page\nprinted) belongs to the tables of its domain.\n",
    "columns": [
     {
      "name": "key",
@@ -537,6 +547,7 @@
      "type": "Integer",
      "nullable": true,
      "label": "Updated by",
+     "doc": "The user's id, without a foreign key: the settings of a tenant will\nkeep the same columns, and a tenant's table cannot point at the\nmaster's.\n",
      "$plugin": "settings"
     }
    ],
@@ -546,6 +557,7 @@
    "name": "users",
    "label": "User",
    "help": "The people who can sign in, with the roles that say what each one can do.",
+   "doc": "Who operates the application: the table authentication is pointed at.\n\nIt carries no credential column of its own: `Credentials` does, and that\nis what lets an application authenticate against a different table instead\n(a library's members, a portal's users) by naming it in `authentication:`\nwithout either table inventing its own idea of a login.\n\nDeliberately minimal: authorisation (groups, permissions, what a user may\nsee) is not here. It arrives, by deep_merge, with the plugin that enforces\nit, because a permission column nothing reads permits everything.\n",
    "tags": [
     "anag"
    ],
@@ -562,6 +574,7 @@
     {
      "name": "name",
      "type": "Name",
+     "doc": "The name for people to read; `Credentials` holds the one to log in\nwith. Not indexed: users are found by username, and there are never\nenough of them for a scan to matter.\n",
      "index": false,
      "$plugin": "users"
     },
@@ -577,6 +590,7 @@
      "type": "Boolean",
      "default": false,
      "nullable": false,
+     "doc": "A boolean the authentication context reads: three states would mean a\nuser who is neither administrator nor not.\n",
      "$plugin": "acl",
      "column_group": "acl"
     },
@@ -592,6 +606,7 @@
     {
      "name": "acl_exceptions",
      "label": "Access exceptions",
+     "doc": "The user's own exceptions to the roles: `+Publisher.create` grants,\n`-Book.read` denies, and the denial wins (guard.py). For the narrow\ncase: a design that needs many of them wants another role.\n",
      "type": "Json",
      "default": [],
      "validate": "acl_exceptions",
@@ -603,6 +618,7 @@
      "type": "ShortSet",
      "label": "Mail accounts",
      "help": "The accounts this user may send email from; the first one is the default.",
+     "doc": "Names of the accounts in secrets/smtp.yaml; the first is the one a\nmessage without an account goes out from.\n",
      "choices_endpoint": "smtp_accounts",
      "validate": "smtp_accounts",
      "$plugin": "smtp"
@@ -649,6 +665,7 @@
      "length": 64,
      "nullable": false,
      "label": "Table",
+     "doc": "The root of the aggregate: the table a form opens, never a row of a\ncollection, which shares the version of its root.\n",
      "$plugin": "concurrency"
     },
     {
@@ -665,6 +682,7 @@
      "length": 32,
      "nullable": false,
      "label": "Version",
+     "doc": "Random and opaque: the client sends it back as it received it.\n",
      "$plugin": "concurrency"
     },
     {
@@ -731,6 +749,7 @@
   "ContainerReader": {
    "name": "dms_container_readers",
    "label": "Container reader",
+   "doc": "Who sees a container, from the `readers` of its manifest: a container with\nreaders is theirs, and the base role reaches it through these rows.\nWritten by the rebuild and by dms_container_readers_set, never by hand.\n",
    "generic_writes": false,
    "columns": [
     {
@@ -878,6 +897,7 @@
      "length": 10,
      "index": true,
      "label": "Format",
+     "doc": "What the document is at a glance, sorted and filtered like any column:\nthe extension of a file (pdf, docx), or note, or link.\n",
      "editable": false,
      "$plugin": "dms"
     },
@@ -909,6 +929,7 @@
      "name": "search_text",
      "type": "Text",
      "label": "Search text",
+     "doc": "The values of the fields, the original name and the tags, in a row:\nwhat a word typed in the search box finds besides the title.\n",
      "editable": false,
      "hidden": true,
      "$plugin": "dms"
@@ -920,6 +941,7 @@
    "name": "dms_document_types",
    "label": "Document type",
    "help": "What a document is, an invoice or a project, and the fields that\ndescribe it. A document has one type, and may change it: the fields\nwith the same code keep their values.\n",
+   "doc": "The types of documents and their fields: a catalog the users who manage\nthe documents write from the interface (doctypes.py). Not an index of the\ndisk: the catalog itself, copied to `.types.yaml` at the dms root after\neach change, so an archive carries the meaning of its fields. The\nenvelopes are never touched by it: a field taken away hides its values,\nand they come back with its code.\n",
    "display_field": "label",
    "columns": [
     {
@@ -1052,6 +1074,7 @@
   "DocumentTag": {
    "name": "dms_tags",
    "label": "Document tag",
+   "doc": "The tags of the documents, from the envelopes: a tag is a path, and\nfilters as its subtree (plugin tags). A tag no document carries is\nremoved, unless it is proposed: the ones the application lists under\n`dms: proposed_tags`.\n",
    "mixins": [
     "TagVocabulary"
    ],
@@ -1093,6 +1116,7 @@
   "DocumentLink": {
    "name": "dms_document_links",
    "label": "Document link",
+   "doc": "The records a document concerns: the fascicolo of a partner, of a project.\nThe other side of the many-to-many of ActivityLink: any record of any\ntable, with no foreign key. The document is named by its uuid, never by\nthe row's id: the table is not an index of the disk, it is the only place\na link lives, and a rebuild of the documents from the disk finds the same\nuuids, so the links reach them again. Never in the envelope: who links a\ndocument to a record is the database's business, the envelope says what\nthe document is. Written only by links.py; the reindex reports a link\nwhose document or record is gone, and never removes it.\n",
    "mixins": [
     "TimeStamp"
    ],
@@ -1166,6 +1190,7 @@
    "name": "mail_logs",
    "label": "Mail",
    "help": "The messages sent, with their recipients, their text and their outcome.",
+   "doc": "One row per message, written before the SMTP conversation starts and\nupdated with its outcome: a message that left is never missing from the\nlog, even when the process dies right after.\n",
    "mixins": [
     "TimeStamp"
    ],
@@ -1183,6 +1208,7 @@
      "nullable": false,
      "default": "'sending'",
      "label": "Status",
+     "help": "sending: the server has not answered yet; sent; failed, and Error says why; dry_run: written to a file, nothing sent.",
      "$plugin": "smtp"
     },
     {
@@ -1190,6 +1216,7 @@
      "type": "String",
      "length": 64,
      "label": "Account",
+     "doc": "The name of the account in secrets/smtp.yaml.",
      "$plugin": "smtp"
     },
     {
@@ -1212,6 +1239,7 @@
      "type": "Json",
      "default": [],
      "label": "To",
+     "doc": "The recipients the message was written to.",
      "$plugin": "smtp"
     },
     {
@@ -1235,6 +1263,7 @@
      "type": "Json",
      "default": [],
      "label": "Delivered to",
+     "doc": "The addresses the server was asked to deliver to: the recipients\nabove, or the address of `$redirect_to` in a development installation.\n",
      "query_rank": "low",
      "$plugin": "smtp"
     },
@@ -1256,6 +1285,7 @@
      "type": "Json",
      "default": [],
      "label": "Attachments",
+     "doc": "The files attached, in the order of the message: references to the\noutbox, shared by the messages of a mail merge rather than copied.\n",
      "$plugin": "smtp"
     },
     {
@@ -1263,6 +1293,7 @@
      "type": "String",
      "length": 255,
      "label": "Message file",
+     "help": "In a dry run, the message as it would have left: a file a mail client opens.",
      "query_rank": "more",
      "$plugin": "smtp"
     },
@@ -1279,6 +1310,7 @@
      "type": "String",
      "length": 255,
      "label": "Message-ID",
+     "doc": "The Message-ID header: what the recipient's server logs, and what a\nreply's In-Reply-To will name.\n",
      "query_rank": "more",
      "$plugin": "smtp"
     },
@@ -1298,6 +1330,7 @@
     {
      "name": "user_id",
      "label": "User",
+     "help": "Who sent it; empty for the work of the system, such as a scheduled task.",
      "foreign_key": {
       "target": "User.id",
       "relation": "user",
@@ -1311,6 +1344,7 @@
   "MailLink": {
    "name": "mail_links",
    "label": "Mail link",
+   "doc": "The records a message concerns: a many-to-many whose other side is any\nrecord of any table. `model` is the name of the model (Partner); a name\nthat is no model is a label, written and read but never opened.\n`record_id` is text, so string keys fit as integer ones do, and is no\nforeign key: a deleted record leaves its links behind, and the log keeps\nthe recipients anyway. Never read directly: `smtp_sent` reads the links of\na record its caller can read (README.md).\n",
    "columns": [
     {
      "name": "id",
@@ -1350,6 +1384,7 @@
      "type": "String",
      "length": 32,
      "label": "Role",
+     "doc": "What the record is to the message: the recipient, the subject of it.\nFree, and optional.\n",
      "$plugin": "smtp"
     }
    ],
@@ -1442,6 +1477,7 @@
     {
      "name": "documents",
      "help": "What the library keeps about this author, such as contracts and letters.",
+     "doc": "The folder Author/000/<id>/documents/, read from disk.",
      "type": "Files",
      "root": "records",
      "accept": [
@@ -1478,6 +1514,7 @@
   "Genre": {
    "name": "genres",
    "help": "A genre of the catalogue, under a broader one; a filter on a genre takes its whole branch.",
+   "doc": "A tree (kitebase/trees.py): a filter on a book's genre with \"is under\"\ntakes the genre and every genre below it, at any depth.\n",
    "tags": [
     "anag"
    ],
@@ -1708,6 +1745,7 @@
   },
   "BookTag": {
    "name": "book_tags",
+   "doc": "The vocabulary takes the mixin, the junction declares the field on the\nbook's end. `Book.tags` reads and writes as a list of tag ids, and a\nname in the list is the tag of that name, created when missing.\n",
    "mixins": [
     "TagVocabulary"
    ],
@@ -1879,6 +1917,7 @@
    "name": "payment_methods",
    "label": "Payment method",
    "help": "The ways an order can be paid.",
+   "doc": "A small table typed by hand, with a code: the bench of `code_field`, which\nreplaces the id in every exact match (typing 30 finds the code 30, never\nthe record numbered 30).\n",
    "tags": [
     "reference"
    ],
@@ -2000,6 +2039,7 @@
      "name": "reference",
      "type": "String",
      "label": "Delivery note",
+     "help": "The number on the publisher's delivery note.",
      "length": 50,
      "nullable": true,
      "$plugin": "acquisitions"
@@ -2054,6 +2094,7 @@
     {
      "name": "purchase_order_line_id",
      "label": "Order row",
+     "doc": "The order row this one fills, when it fills one: a book can also\narrive that nobody ordered. The order outlives its receipts and the\nother way round, so neither deletes the other. No form fills it: the\nseed does, as the case for the receipt against the orders (README,\n\"Still to come\").\n",
      "nullable": true,
      "foreign_key": {
       "target": "PurchaseOrderLine.id",
@@ -2087,6 +2128,8 @@
      "type": "Image",
      "root": "records",
      "label": "Library card",
+     "help": "It can be uploaded once the reader is saved.",
+     "doc": "Laid out by record, so the reader must have an id first.",
      "$plugin": "library"
     },
     {

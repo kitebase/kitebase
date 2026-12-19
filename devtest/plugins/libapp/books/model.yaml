@@ -60,11 +60,12 @@ tables:
         columns: [nationality, last_name]
         description: "Authors by country"
 
-  # A tree (kitebase/trees.py): a filter on a book's genre with "is under"
-  # takes the genre and every genre below it, at any depth.
   Genre:
     name: genres
     help: A genre of the catalogue, under a broader one; a filter on a genre takes its whole branch.
+    doc: |
+      A tree (kitebase/trees.py): a filter on a book's genre with "is under"
+      takes the genre and every genre below it, at any depth.
     tags: [anag]
     tree: parent_id
     code_field: code
@@ -185,7 +186,6 @@ tables:
         foreign_key:
           target: Genre.id
 
-      # Markdown: written as rich text in the form (the editor widget)
       - name: description
         type: Markdown
         nullable: true
@@ -202,11 +202,12 @@ tables:
         columns: [title, publication_date]
         description: "Search books by title and year"
 
-  # Tags: the vocabulary takes the mixin, the junction declares the field on
-  # the book's end. `Book.tags` reads and writes as a list of tag ids, and a
-  # name in the list is the tag of that name, created when missing.
   BookTag:
     name: book_tags
+    doc: |
+      The vocabulary takes the mixin, the junction declares the field on the
+      book's end. `Book.tags` reads and writes as a list of tag ids, and a
+      name in the list is the tag of that name, created when missing.
     mixins: [TagVocabulary]
 
   BookTagLink:
