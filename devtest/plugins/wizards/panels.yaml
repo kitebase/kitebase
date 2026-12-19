@@ -1,8 +1,8 @@
-# Wizard panel descriptors — payment reminders demo
+# Wizard panel descriptors: the payment reminders demo
 #
 # Two panels loaded by the wizard orchestrator via get_panel:
-#   payment_wizard_params   — DataForm: input parameters (no model)
-#   payment_wizard_preview  — DataView: computed rows, batch mode
+#   payment_wizard_params   DataForm: input parameters (no model)
+#   payment_wizard_preview  DataView: computed rows, batch mode
 
 schemas:
 
@@ -44,20 +44,20 @@ pages:
   # An endpoint drives the steps: nothing in the YAML says how they follow each
   # other, so the guide of this entry is written by hand.
   payment_wizard_params:
-    title: Parametri solleciti
+    title: Reminder parameters
     help_compose: false
     access: playground.demos
     content:
       $ref: "views.payment_wizard_params_form"
 
   payment_wizard_preview:
-    title: Anteprima solleciti
+    title: Reminder preview
     access: playground.demos
     content:
       $ref: "views.payment_wizard_preview_table"
 
   payment_wizard_row_form:
-    title: Modifica sollecito
+    title: Edit reminder
     access: playground.demos
     content:
       $ref: "views.payment_wizard_row_form"
@@ -69,18 +69,18 @@ views:
     source: {}
     layout:
       - type: section
-        label: Filtri di selezione
+        label: Selection
         columns: 2
         fields:
           - name: min_amount
-            label: Saldo minimo (€)
+            label: Minimum balance (€)
             type: Numeric
             widget: number
-            help: Esclude i clienti con saldo inferiore a questo valore
+            help: Customers who owe less are left out.
           - name: agent
-            label: Agente (opzionale)
+            label: Agent
             type: String
-            help: Lascia vuoto per tutti gli agenti
+            help: Leave it empty for every agent.
     policy:
       editable: true
     actions:
@@ -92,23 +92,23 @@ views:
     data_schema: payment_wizard_data
     columns:
       - field: code
-        title: Codice
+        title: Code
       - field: customer
-        title: Cliente
+        title: Customer
       - field: agent
-        title: Agente
+        title: Agent
       - field: due_date
-        title: Scadenza
+        title: Due
       - field: overdue_days
-        title: Gg ritardo
+        title: Days overdue
       - field: balance
-        title: Saldo €
+        title: Balance €
       - field: credit_limit
-        title: Fido €
+        title: Credit limit €
       - field: open_orders
-        title: Ord. aperti
+        title: Open orders
       - field: risk
-        title: Rischio
+        title: Risk
       - field: email
         title: Email
     navigator:
@@ -121,63 +121,63 @@ views:
     data_schema: payment_wizard_data
     layout:
       - type: section
-        label: Anagrafica
+        label: Customer
         columns:
           - fields:
               - name: code
-                label: Codice
+                label: Code
                 readonly: true
               - name: contact
-                label: Referente
+                label: Contact person
           - fields:
               - name: customer
-                label: Cliente
+                label: Customer
                 readonly: true
               - name: agent
-                label: Agente
+                label: Agent
                 readonly: true
       - type: section
-        label: Contatti
+        label: Contacts
         columns:
           - fields:
               - name: email
                 label: Email
               - name: phone
-                label: Telefono
+                label: Phone
           - fields:
               - name: address
-                label: Indirizzo
+                label: Address
       - type: hr
       - type: section
-        label: Situazione contabile
+        label: Account status
         border: true
         columns:
           - fields:
               - name: balance
-                label: Saldo €
+                label: Balance €
                 readonly: true
               - name: credit_limit
-                label: Fido €
+                label: Credit limit €
                 readonly: true
           - fields:
               - name: overdue_days
-                label: Gg ritardo
+                label: Days overdue
                 readonly: true
               - name: open_orders
-                label: Ord. aperti
+                label: Open orders
                 readonly: true
           - fields:
               - name: risk
-                label: Rischio
+                label: Risk
                 readonly: true
               - name: order_value
-                label: Valore ordini €
+                label: Order value €
                 readonly: true
       - type: section
-        label: Note
+        label: Notes
         fields:
           - name: note
-            label: Note interne
+            label: Internal notes
             widget: textarea
     policy:
       editable: true

@@ -3,9 +3,9 @@
 # `en_old` is the English the translation was made on: review it, then remove the line.
 
 views.payment_wizard_params_form.layout.0.fields.min_amount:
-  en: Esclude i clienti con saldo inferiore a questo valore
-  it: ''
+  en: Customers who owe less are left out.
+  it: Esclude i clienti con un saldo inferiore.
 
 views.payment_wizard_params_form.layout.0.fields.agent:
-  en: Lascia vuoto per tutti gli agenti
-  it: ''
+  en: Leave it empty for every agent.
+  it: Lascia vuoto per tutti gli agenti.
