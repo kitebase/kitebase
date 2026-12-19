@@ -57,4 +57,7 @@ register_translations('it', {
     'Lead time (days)':     'Lead time (gg)',
     'Minimum order':        'Ordine minimo',
     'Short description':    'Descrizione breve',
+    'Product data':         'Anagrafica prodotto',
+    'Public':               'Pubbliche',
+    'Internal':             'Interne',
 })

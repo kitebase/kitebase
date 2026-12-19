@@ -40,6 +40,7 @@ _policies: Dict[str, str] = {
     'label': LABEL,
     'title': LABEL,
     'placeholder': LABEL,
+    'text': LABEL,
     'help': HELP,
     'source': DATA,
     'domain': DATA,

@@ -33,6 +33,16 @@ def test_labels_are_translated(xx):
     assert out == {'title': 'Soggetti', 'fields': [{'name': 'name', 'label': 'Nome'}]}
 
 
+def test_the_text_of_a_label_node_is_translated(xx):
+    out = to_client({'layout': [{'type': 'label', 'text': 'Partners'}]})
+    assert out == {'layout': [{'type': 'label', 'text': 'Soggetti'}]}
+
+
+def test_a_field_called_text_in_data_is_a_value(xx):
+    tree = {'source': {'data': {'text': 'Name'}, 'defaults': {'text': 'Name'}}}
+    assert to_client(tree) == tree
+
+
 def test_data_passes_as_written(xx):
     tree = {'source': {'defaults': {'title': 'Name'}}, 'params': {'label': 'Name'}}
     assert to_client(tree) == tree
