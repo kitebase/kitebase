@@ -224,7 +224,7 @@ next to its own routes.
 import kitebase.server_utils as srv
 import kite
 
-srv.setup_logging(os.environ.get("LOG_LEVEL", "INFO"), os.environ.get("LOG_FILE") or None)
+srv.setup_logging(os.environ.get("KITEBASE_LOG_LEVEL", "INFO"), os.environ.get("KITEBASE_LOG_FILE") or None)
 
 kitebase_app, plugins, model = kite.setup_db()
 kite.seed_admin(kitebase_app, model)

@@ -253,7 +253,7 @@ import kite
 # The library speaks (one line per request, the traceback on a failure); the
 # process decides to listen. Always stdout — journald under systemd, the
 # terminal by hand — and a rotating file when the environment names one.
-srv.setup_logging(os.environ.get("LOG_LEVEL", "INFO"), os.environ.get("LOG_FILE") or None)
+srv.setup_logging(os.environ.get("KITEBASE_LOG_LEVEL", "INFO"), os.environ.get("KITEBASE_LOG_FILE") or None)
 
 # ── Application ──────────────────────────────────────────────────────────────
 
@@ -330,7 +330,7 @@ import kite
 # The library speaks (one line per request, the traceback on a failure); the
 # process decides to listen. Always stdout — journald under systemd, the
 # terminal by hand — and a rotating file when the environment names one.
-srv.setup_logging(os.environ.get("LOG_LEVEL", "INFO"), os.environ.get("LOG_FILE") or None)
+srv.setup_logging(os.environ.get("KITEBASE_LOG_LEVEL", "INFO"), os.environ.get("KITEBASE_LOG_FILE") or None)
 
 # ── Application ──────────────────────────────────────────────────────────────
 
