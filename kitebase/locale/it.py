@@ -25,6 +25,7 @@ register_translations('it', {
     '{table} «{name}»: it cannot be deleted, it is used by {users}':
         '{table} «{name}»: non si può cancellare, è usato da {users}',
     'Query not defined':                'Query non definita',
+    "Unknown format '{format}': one of {formats}": "Formato '{format}' sconosciuto: uno fra {formats}",
 
     # duplicate (kitebase.duplicate)
     'Duplicate':                        'Duplica',

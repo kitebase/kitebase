@@ -231,6 +231,14 @@ def test_resolve_skips_behaviors_not_permissions(app):
     assert 'Book.read' in result['message']
 
 
+@pytest.mark.parametrize('fmt', ['bogus', 'cursor'])
+def test_a_format_the_wire_cannot_carry_is_refused(app, fmt):
+    result = send('query', {'format': fmt, 'query': {'table': 'Book'}})
+
+    assert result['code'] == 400
+    assert f"'{fmt}'" in result['message'] and 'records' in result['message']
+
+
 def test_a_joined_table_denied_refuses_the_whole_query(app):
     guarded(app, denied={'Author.read', 'Author.label'})
     result = send('query', {'query': {

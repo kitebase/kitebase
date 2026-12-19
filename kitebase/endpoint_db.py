@@ -569,6 +569,11 @@ def handle_delete(app, model_class, params: Dict[str, Any], db_table=None) -> Di
                              "message": _('Record deleted successfully'), "code": 200}, None)
 
 
+# The formats of execute_query that travel as JSON; `cursor` and the default
+# hand back rows, which only a caller in Python can read.
+WIRE_FORMATS = ('records', 'tuples', 'dict', 'json', 'csv')
+
+
 @endpoint('query', access=access.PER_TABLE)
 def db_query(data: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -591,6 +596,9 @@ def db_query(data: Dict[str, Any]) -> Dict[str, Any]:
 
     if not query_def:
         raise Invalid(_('Query not defined'))
+    if fmt not in WIRE_FORMATS:
+        raise Invalid(_f("Unknown format '{format}': one of {formats}",
+                         format=fmt, formats=', '.join(WIRE_FORMATS)))
 
     # Allow top-level limit/offset as a convenience shorthand
     if 'limit' in data and 'limit' not in query_def:
