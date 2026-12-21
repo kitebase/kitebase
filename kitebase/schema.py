@@ -92,6 +92,7 @@ class Schema:
         3. Materialize the columns a `many_to_many:` declaration implies
         4. Process and validate column definitions
         5. Resolve the reference sets
+        6. Require a primary key on every table
         """
         self.plugins = plugins
         self._calc_types()
@@ -99,6 +100,7 @@ class Schema:
         self._calc_junctions()
         self._calc_columns()
         self._calc_ref_sets()
+        self._calc_keys()
 
     def _calc_types(self) -> None:
         """
@@ -290,6 +292,28 @@ class Schema:
                     name=name, owner=owner, owner_key=this['id'], junction=junction,
                     owner_column=this['column'], target_column=other['column'],
                     target=other['table'], target_key=other['id'])
+
+
+    def _calc_keys(self) -> None:
+        """Refuse a table without a primary key, naming the line that gives it one.
+
+        The ORM cannot map a table it cannot tell the rows of, and its own error
+        names neither the plugin nor the fix. A key of several columns is
+        accepted: the rows are read through `query`, while the ports that open
+        one record take a key of one column (`diagnostics`, code `key-composite`).
+        """
+        for table in self.tables.values():
+            if any(col.attributes.get('primary_key') for col in table.effective_columns):
+                continue
+            plugins = ', '.join(p.name for p in table.plugins if hasattr(p, 'name')) or '?'
+            raise ValueError(
+                f"Table '{table.name}' ({plugins}) has no primary key: every row needs "
+                f"one to be read and written. Declare it, usually as the first column:\n"
+                f"    - name: id\n"
+                f"      type: ID      # from common; else Integer, primary_key: true\n"
+                f"and keep a natural key unique with an index:\n"
+                f"    indexes:\n"
+                f"      - {{columns: [a, b], unique: true}}")
 
 
 class DbType:

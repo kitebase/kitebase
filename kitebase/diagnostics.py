@@ -108,6 +108,7 @@ def run_checks(app: Any) -> List[Dict[str, Any]]:
             _walk(app, item, f'{section}.{item_id}', None, issues, referenced)
 
     _check_auto_pages(app, issues)
+    _check_keys(app, issues)
     _check_query_ranks(app, issues)
     _check_client(app, issues)
     _check_endpoints(app, issues)
@@ -461,6 +462,22 @@ def _check_fields(fields: List[Any], colnames: Set[str], model: str,
 # Where a column stands when a query is built — the rule editor's field list,
 # the order combo. `normal` is the default and the declaration order within.
 QUERY_RANKS = ('top', 'normal', 'low', 'more', 'none')
+
+
+def _check_keys(app: Any, issues: List[Dict[str, Any]]) -> None:
+    """A key of several columns is a choice the table wrote: said as an info,
+    with what it costs. Its rows are read through `query`; a form, a list's
+    row commands and `db get/update/delete` address a record by one column."""
+    for table in app.tables.values():
+        keys = [col.name for col in table.effective_columns
+                if col.attributes.get('primary_key')]
+        if len(keys) > 1:
+            plugin = table.plugins[0].name if table.plugins else None
+            issues.append(make_issue(
+                'info', 'key-composite', f'tables.{table.name}',
+                f"the key has {len(keys)} columns ({', '.join(keys)}): rows are read "
+                f"through query, not opened as records. A key of one column (id) "
+                f"with a unique index on {', '.join(keys)} does both", plugin))
 
 
 def _check_query_ranks(app: Any, issues: List[Dict[str, Any]]) -> None:
