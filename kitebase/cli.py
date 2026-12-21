@@ -315,7 +315,8 @@ def db_sync(app: Any, dry_run: bool = False, force: bool = False,
     widened types, relaxed NOT NULLs, strings shortened where every value fits.
     With `force`, also the forceable refusals (drops, truncating strings),
     after `confirm(changes)` returns True when given. The rest is reported and
-    left alone — see kitebase.schema_sync for why.
+    left alone — see kitebase.schema_sync for why. Before changing anything it
+    takes a backup (`db_backup`), and says where, or why there is none.
 
     Returns:
         (report, aligned_after) — with dry_run, the DDL that would run.
@@ -337,11 +338,23 @@ def db_sync(app: Any, dry_run: bool = False, force: bool = False,
         return '\n'.join(lines), False
 
     forced = diff.forceable if force else []
+    count = len(diff.safe) + len(forced)
+    if count:
+        # The database as it was, before anything changes it. Without one the
+        # sync goes on, saying so: what it applies loses no data unless forced,
+        # and a forced change is confirmed knowing there is no copy.
+        try:
+            _, saved = db_backup(app)
+            lines += ['', f'Backup before the changes: {saved}']
+        except SystemExit as e:
+            lines += ['', f'No backup before the changes: {e}']
+            if forced and confirm is not None:
+                print(f'No backup before the changes: {e}')
+
     if forced and confirm is not None and not confirm(forced):
         lines += ['', 'Forced changes not confirmed: nothing applied.']
         return '\n'.join(lines), False
 
-    count = len(diff.safe) + len(forced)
     if count:
         executed = apply_diff(app.engine, diff, logger=app.plugins.logger, force=bool(forced))
         lines += ['', f'Applied {count} change(s):']
@@ -388,15 +401,16 @@ def db_seed(app: Any, words: List[str], to: Optional[str] = None,
 
 def db_backup(app: Any, dest: Optional[str] = None, media: bool = False) -> Tuple[str, str]:
     """
-    A consistent copy of a SQLite database, taken while the server runs.
+    A consistent copy of the database, taken while the server runs.
 
-    `cp` on a live file is not that: in WAL mode the last writes sit in the
-    `-wal` file until a checkpoint, and a copy taken mid-write can be torn.
-    SQLite's online backup API reads a snapshot through the engine itself, so
-    the result opens cleanly and holds everything committed at that moment —
-    no need to stop the service. Other engines are refused by name: the day an
-    application runs on one, this is where `pg_dump`/`mysqldump` plug in,
-    under the same command.
+    SQLite: `cp` on a live file is not that, since in WAL mode the last writes
+    sit in the `-wal` file until a checkpoint, and a copy taken mid-write can be
+    torn. SQLite's online backup API reads a snapshot through the engine itself,
+    so the result opens cleanly and holds everything committed at that moment.
+
+    Postgres: `pg_dump` in its custom format (restored with `pg_restore`). It is
+    a program of Postgres's client, not of kitebase: see `_pg_dump`. Other
+    engines are refused by name.
 
     With `media` the backup is the unit a database makes with its files: a
     folder `<name>-<stamp>/` holding the snapshot and the relative media roots
@@ -404,52 +418,136 @@ def db_backup(app: Any, dest: Optional[str] = None, media: bool = False) -> Tupl
     folder when unchanged, so a series costs what changed.
 
     Returns:
-        (report, path) — the file, or with `media` the folder, written.
+        (report, path) - the file, or with `media` the folder, written.
     """
-    import sqlite3
     from datetime import datetime
 
     url = app.engine.url
-    if url.get_backend_name() != 'sqlite' or not url.database:
-        raise SystemExit(f'db-backup copies SQLite files; this application uses '
-                         f'{url.get_backend_name()} — use that engine\'s own tool.')
-
-    source = Path(url.database)
     stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
-    if media:
-        return _backup_unit(app, source, Path(dest) if dest else source.parent, stamp)
+    backend = url.get_backend_name()
+    if backend == 'sqlite' and url.database:
+        source = Path(url.database)
+        name, home = source.name, source.parent
+    elif backend == 'postgresql' and url.database:
+        source = None
+        name = f'{url.database}.dump'
+        # Beside the files of the database, as its media are (media_base)
+        where = getattr(getattr(app, 'plugins', None), 'media_base', None)
+        home = where() if where is not None else Path.cwd()
+    else:
+        raise SystemExit(f'db-backup copies SQLite files and dumps Postgres; this '
+                         f'application uses {backend}: use that engine\'s own tool.')
 
+    if media:
+        return _backup_unit(app, name, Path(dest) if dest else home, stamp)
+
+    stem, suffix = name.rsplit('.', 1)
     if dest is None:
-        target = source.with_name(f'{source.stem}-{stamp}{source.suffix}')
+        target = home / f'{stem}-{stamp}.{suffix}'
     else:
         target = Path(dest)
         if target.is_dir():
-            target = target / source.name
-    if target.resolve() == source.resolve():
+            target = target / name
+    if source is not None and target.resolve() == source.resolve():
         raise SystemExit('db-backup: the destination is the database itself.')
 
-    with sqlite3.connect(str(source)) as src, sqlite3.connect(str(target)) as out:
-        src.backup(out)
+    _snapshot(app, target)
     size = target.stat().st_size
     return f'Backup written: {target} ({size:,} bytes)', str(target)
 
 
-def _backup_unit(app: Any, source: Path, parent: Path, stamp: str) -> Tuple[str, str]:
-    """The snapshot and the media in one folder, linked to the previous one."""
+def _snapshot(app: Any, target: Path) -> None:
+    """Write the database of `app` to `target`, by the means of its engine."""
+    url = app.engine.url
+    if url.get_backend_name() == 'postgresql':
+        _pg_dump(app, target)
+        return
     import sqlite3
+    with sqlite3.connect(str(url.database)) as src, sqlite3.connect(str(target)) as out:
+        src.backup(out)
+
+
+PG_DUMP_EXAMPLE = 'backup:\n  pg_dump: docker exec -i -e PGPASSWORD <container> pg_dump'
+
+
+def _pg_dump(app: Any, target: Path) -> None:
+    """
+    `pg_dump` of the application's database into `target`, custom format.
+
+    The program is the client's, so whoever installs says where it is: by
+    default `pg_dump` on the PATH, given the whole URL; `backup: pg_dump:` in
+    config.yaml names another command, for one that runs elsewhere (inside the
+    container of the server), and gets the user and the database alone, so
+    that it connects as that place does. Either way the password goes through
+    the environment (PGPASSWORD), never on the command line where `ps` shows
+    it, and the dump comes back on the standard output, so the file is written
+    here even when the program runs in a container. `pg_dump` refuses a server
+    newer than itself, and says so: its words are the error.
+    """
+    import os
+    import shlex
+    import subprocess
+
+    url = app.engine.url
+    plugins = getattr(app, 'plugins', None)
+    declared = ((getattr(plugins, 'config', None) or {}).get('backup') or {}).get('pg_dump')
+    if declared:
+        command = shlex.split(str(declared))
+        where = [f'--dbname={url.database}'] + ([f'--username={url.username}'] if url.username else [])
+    else:
+        command = ['pg_dump']
+        from sqlalchemy.engine import URL
+        plain = URL.create('postgresql', username=url.username, host=url.host,
+                           port=url.port, database=url.database, query=url.query)
+        where = [f'--dbname={plain.render_as_string(hide_password=False)}']
+    env = {**os.environ}
+    if url.password:
+        env['PGPASSWORD'] = url.password
+
+    # Written aside and renamed when whole: a dump that fails, or one that
+    # meets a file of the same name, never leaves half a file nor takes one away.
+    part = target.with_name(target.name + '.part')
+    try:
+        with open(part, 'wb') as out:
+            done = subprocess.run(command + ['--format=custom'] + where,
+                                  stdout=out, stderr=subprocess.PIPE, env=env)
+    except FileNotFoundError:
+        part.unlink(missing_ok=True)
+        raise SystemExit(f"db-backup: '{command[0]}' is not installed here. Install "
+                         f"Postgres's client, of the server's version or newer, or name the "
+                         f"command in config.yaml:\n{PG_DUMP_EXAMPLE}")
+    if done.returncode != 0:
+        part.unlink(missing_ok=True)
+        said = done.stderr.decode('utf-8', 'replace').strip()
+        raise SystemExit(f'db-backup: {command[0]} failed: {said}\n'
+                         f'A pg_dump older than the server is refused: install a newer '
+                         f'client, or use the one of the server:\n{PG_DUMP_EXAMPLE}')
+    if target.exists():
+        part.unlink()
+        raise SystemExit(f'db-backup: {target} is there already: name another file.')
+    part.rename(target)
+
+
+def _backup_unit(app: Any, name: str, parent: Path, stamp: str) -> Tuple[str, str]:
+    """The snapshot and the media in one folder, linked to the previous one."""
     from kitebase.db_copy import media_roots, snapshot_files
 
     if not parent.is_dir():
         raise SystemExit(f'db-backup --media: {parent} is not a directory.')
-    folder = parent / f'{source.stem}-{stamp}'
-    earlier = sorted(p for p in parent.glob(f'{source.stem}-*')
+    stem = name.rsplit('.', 1)[0]
+    folder = parent / f'{stem}-{stamp}'
+    earlier = sorted(p for p in parent.glob(f'{stem}-*')
                      if p.is_dir() and p != folder)
     previous = earlier[-1] if earlier else None
     folder.mkdir()
 
-    db_file = folder / source.name
-    with sqlite3.connect(str(source)) as src, sqlite3.connect(str(db_file)) as out:
-        src.backup(out)
+    db_file = folder / name
+    try:
+        _snapshot(app, db_file)
+    except SystemExit:
+        db_file.unlink(missing_ok=True)
+        folder.rmdir()
+        raise
 
     roots, shared = media_roots(app.plugins.config.get('media') or {})
     base = app.plugins.media_base()
@@ -631,10 +729,10 @@ examples:
   check --dump                          also write full JSON dump to <output_dir>/appdump.json
   db-check                              compare the database with the schema (exit 1 if it differs)
   db-sync --dry-run                     show the DDL an alignment would run
-  db-sync                               apply what loses no data
+  db-sync                               apply what loses no data, after a backup
   db-sync --force                       also drop and truncate, after a confirmation
   db-sync --engine pg                   the same, on the engine 'pg' of secrets/engines.yaml
-  db-backup                             consistent SQLite snapshot next to the database, stamped
+  db-backup                             consistent snapshot (SQLite, or pg_dump), stamped
   db-backup /mnt/backup/                a directory, or a file path
   db-backup --media /mnt/backup/        the database and its media, unchanged files linked
   db-copy --to pg                       every row into the engine 'pg', empty and aligned
@@ -760,7 +858,7 @@ examples:
     # ── db-backup ──────────────────────────────────────────────────────────────
     p = sub.add_parser(
         'db-backup',
-        help='Consistent snapshot of a SQLite database, safe while the server runs',
+        help='Consistent snapshot of the database (SQLite, or pg_dump), safe while the server runs',
     )
     p.add_argument('dest', nargs='?',
                    help='Target file or directory (default: next to the database, timestamped)')

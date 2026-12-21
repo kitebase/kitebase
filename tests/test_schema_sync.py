@@ -614,6 +614,36 @@ def test_db_sync_force_declined_applies_nothing(engine, monkeypatch):
     assert 'note' in column_info(engine, 'book')
 
 
+def test_db_sync_takes_a_backup_before_it_changes_anything(engine, monkeypatch, tmp_path):
+    from kitebase.cli import db_sync
+    md = _forced_schema(monkeypatch)
+    md.tables['book'].append_column(sa.Column('isbn', sa.String(13)))
+
+    report, _ = db_sync(_AppStub(engine))
+
+    copies = [p for p in tmp_path.iterdir() if p.name != engine.url.database.split('/')[-1]
+              and p.suffix == '.sqlite']
+    assert len(copies) == 1 and f'Backup before the changes: {copies[0]}' in report
+    # The copy is the database before the sync: without the new column
+    assert 'isbn' not in [r[1] for r in sa.create_engine(f'sqlite:///{copies[0]}')
+                          .connect().exec_driver_sql('PRAGMA table_info(book)')]
+
+
+def test_db_sync_without_a_backup_goes_on_and_says_why(engine, monkeypatch):
+    import kitebase.cli
+    from kitebase.cli import db_sync
+    md = _forced_schema(monkeypatch)
+    md.tables['book'].append_column(sa.Column('isbn', sa.String(13)))
+
+    def unable(app):
+        raise SystemExit('no pg_dump here')
+    monkeypatch.setattr(kitebase.cli, 'db_backup', unable)
+    report, _ = db_sync(_AppStub(engine))
+
+    assert 'No backup before the changes: no pg_dump here' in report
+    assert 'isbn' in column_info(engine, 'book')
+
+
 def test_db_sync_force_confirmed_applies(engine, monkeypatch):
     from kitebase.cli import db_sync
     md = _forced_schema(monkeypatch)
