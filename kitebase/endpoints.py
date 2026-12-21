@@ -3,7 +3,7 @@ import time
 import uuid
 import traceback as _traceback
 from functools import wraps
-from typing import Dict, Any, Optional, Callable, Set
+from typing import Dict, Any, List, Optional, Callable, Set
 import kitebase
 import kitebase.context
 import kitebase.notify
@@ -17,6 +17,20 @@ _ENDPOINTS: Registry[Callable] = Registry('endpoints', 'endpoint')
 _ACCESS: Dict[str, Optional[str]] = {}
 # The operations that come back by themselves: one log line each would bury the rest
 _QUIET: Set[str] = set()
+
+
+# What prepares the parameters of every call, in the order registered
+_PREPARE: List[Callable[[Dict[str, Any]], Dict[str, Any]]] = []
+
+
+def prepare_parameters(func: Callable[[Dict[str, Any]], Dict[str, Any]]) -> Callable:
+    """Register a step every call's parameters pass through, after the access
+    check and before the endpoint: it returns them, changed or not, or refuses
+    the call by raising (kitebase.errors). The scope of a list is one
+    (kitebase.pages.requalify)."""
+    if func not in _PREPARE:
+        _PREPARE.append(func)
+    return func
 
 
 def quiet_operations() -> Set[str]:
@@ -372,10 +386,13 @@ class CommandDispatcher:
             kitebase.context.replace(command.context)
 
             check_endpoint(command.operation, _ACCESS.get(command.operation, UNDECLARED))
+            parameters = command.parameters
+            for prepare in _PREPARE:
+                parameters = prepare(parameters)
             # A work per request: what the endpoint says while it runs
             # (kitebase.notify) is kept under the request id, and closed here.
             with kitebase.notify.work(command.request_id):
-                result_data = self.endpoints[command.operation](command.parameters)
+                result_data = self.endpoints[command.operation](parameters)
 
             # An endpoint may either return its own envelope or a plain payload
             if isinstance(result_data, dict) and "status" in result_data:

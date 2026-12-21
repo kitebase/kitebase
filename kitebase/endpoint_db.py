@@ -536,7 +536,7 @@ def db_query(data: Dict[str, Any]) -> Dict[str, Any]:
 
     Parameters:
         - format: The desired format for the result from the ones provided by execute_query method
-        - query: Dict for DynamicQueryBuilder; its `scope` names the list of a page
+        - query: Dict for DynamicQueryBuilder; its `list_scope` names the list of a page
           whose domain applies (kitebase.pages.apply_scope)
         - count (bool, default false): if true, also return total_count (runs a COUNT subquery)
         - limit (int, optional): shorthand — merged into query dict if not already set there

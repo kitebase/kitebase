@@ -6,6 +6,10 @@ register_translations('it', {
     "Table '{name}' not found":         "Tabella '{name}' non trovata",
     "Unsupported method: '{method}'":   "Metodo non supportato: '{method}'",
     'Record with id {id} not found':    'Record con id {id} non trovato',
+    'The row is not in this list any more: nothing was done. Reload the list and try again':
+        'La riga non è più in questa lista: non è stato fatto niente. Ricarica la lista e riprova',
+    '{n} of the {total} rows are not in this list any more: nothing was done. Reload the list and try again':
+        '{n} delle {total} righe non sono più in questa lista: non è stato fatto niente. Ricarica la lista e riprova',
     "db get reads one record, by '{field}': lists are read with the endpoint 'query'":
         "db get legge un record, per '{field}': le liste si leggono con l'endpoint 'query'",
     # references to a record of any table (kitebase.refs)

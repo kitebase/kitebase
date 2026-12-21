@@ -21,10 +21,14 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from kitebase import access
+from kitebase.endpoints import prepare_parameters
 from kitebase.errors import Invalid, NotFound
+from kitebase.i18n import _, _f
+from kitebase.querybuilder import DynamicQueryBuilder
 import kitebase.presets
 import kitebase.refsets
 import kitebase.suggest
+import kitebase.utils
 from kitebase.utils import deep_merge
 
 _JSON_SCALARS = (str, int, float, bool, type(None))
@@ -549,7 +553,7 @@ def _resolve(app: Any, page_id: str):
 # query is one on its table, under the ACL: a domain says which list, not who
 # may read what.
 
-SCOPE = 'scope'
+SCOPE = 'list_scope'
 
 
 def stamp_scopes(page: Any, page_id: str, path: str = '') -> None:
@@ -584,7 +588,7 @@ def _with_trigger(value: Any, trigger: Dict[str, Any], ref: str) -> Any:
     if isinstance(value, str) and '$trigger.' in value:
         def given(name: str) -> Any:
             if name not in trigger:
-                raise Invalid(f"scope '{ref}': the domain needs trigger '{name}', "
+                raise Invalid(f"list_scope '{ref}': the domain needs trigger '{name}', "
                               f"which the query does not send")
             return trigger[name]
         exact = re.fullmatch(r'\$trigger\.(\w+)', value)
@@ -606,12 +610,12 @@ def scope_domain(app: Any, scope: Any, table: Any) -> List[Any]:
     a page, or one of another table, is refused.
     """
     if not isinstance(scope, dict) or not isinstance(scope.get('ref'), str):
-        raise Invalid("scope is {ref, trigger}, with the ref its page stamped on the source")
+        raise Invalid("list_scope is {ref, trigger}, with the ref its page stamped on the source")
     ref = scope['ref']
     trigger = scope.get('trigger') or {}
     if not isinstance(trigger, dict):
-        raise Invalid(f"scope '{ref}': trigger is a mapping of field to value")
-    page_id, _, path = ref.partition(':')
+        raise Invalid(f"list_scope '{ref}': trigger is a mapping of field to value")
+    page_id, _sep, path = ref.partition(':')
     node = load_page(app, page_id) if page_id and path else None
     for step in path.split('.') if node is not None else ():
         if isinstance(node, list) and step.isdigit() and int(step) < len(node):
@@ -622,9 +626,9 @@ def scope_domain(app: Any, scope: Any, table: Any) -> List[Any]:
             node = None
             break
     if not isinstance(node, dict) or node.get(SCOPE) != ref:
-        raise Invalid(f"scope '{ref}' names no list with a domain")
+        raise Invalid(f"list_scope '{ref}' names no list with a domain")
     if node.get('model') != table:
-        raise Invalid(f"scope '{ref}' is a list of {node.get('model')}, not of {table}")
+        raise Invalid(f"list_scope '{ref}' is a list of {node.get('model')}, not of {table}")
     return _conditions_of(_with_trigger(strip_meta(node['domain']), trigger, ref))
 
 
@@ -642,6 +646,60 @@ def apply_scope(app: Any, query_def: Dict[str, Any]) -> Dict[str, Any]:
     filters = _conditions_of(query_def.get('filters'))
     query_def['filters'] = {'conditions': [domain, filters] if filters else domain}
     return query_def
+
+
+@prepare_parameters
+def requalify_call(params: Any) -> Any:
+    """Every call passes here; one that carries a scope at its top is a command."""
+    if isinstance(params, dict) and SCOPE in params:
+        return requalify(kitebase.utils.get_app(), params)
+    return params
+
+
+def requalify(app: Any, params: Dict[str, Any]) -> Dict[str, Any]:
+    """The parameters of a command given on a list with a domain, its rows checked.
+
+    A command sends the rows it works on (`id`, `ids`, `view_ids`) and the
+    scope of the list they were taken from. They are read again under that
+    domain and under the ACL: a row outside either refuses the whole command,
+    saying how many, rather than running it on part of what was asked. From
+    the interface this happens only when a row left the list meanwhile.
+    The endpoint receives the parameters without the scope.
+    """
+    if not isinstance(params, dict) or SCOPE not in params:
+        return params
+    params = dict(params)
+    scope = params.pop(SCOPE)
+    table = params.get('table')
+    db_table = app.tables.get(table) if isinstance(table, str) else None
+    if db_table is None:
+        raise Invalid("list_scope: the command names no table its rows are of")
+    domain = scope_domain(app, scope, table)
+
+    asked = [params['id']] if params.get('id') is not None else []
+    for key in ('ids', 'view_ids'):
+        if isinstance(params.get(key), list):
+            asked += params[key]
+    if not asked:
+        return params
+
+    key = next(col.name for col in db_table.effective_columns
+               if col.attributes.get('primary_key'))
+    wanted = list(dict.fromkeys(asked))
+    query = {'table': table, 'select': [key],
+             'filters': {'conditions': [domain, [{key: ['in', wanted]}]]}}
+    with app.get_session() as session:
+        rows = DynamicQueryBuilder(session, app.models).execute_query(query, result_format='records')
+    found = {row[key] for row in rows}
+    outside = [k for k in wanted if k not in found]
+    if len(wanted) == 1 and outside:
+        raise Invalid(_('The row is not in this list any more: nothing was done. '
+                        'Reload the list and try again'))
+    if outside:
+        raise Invalid(_f('{n} of the {total} rows are not in this list any more: '
+                         'nothing was done. Reload the list and try again',
+                         n=len(outside), total=len(wanted)))
+    return params
 
 
 def load_page(app: Any, page_id: str) -> Optional[Dict[str, Any]]:

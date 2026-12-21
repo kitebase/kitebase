@@ -95,7 +95,7 @@ def app(tmp_path, monkeypatch):
 
 def names(query, **scope):
     if scope:
-        query = {**query, 'scope': scope}
+        query = {**query, 'list_scope': scope}
     rows = db_query({'format': 'records', 'query': {'select': ['name'], **query}})['data']
     return sorted(row['name'] for row in rows)
 
@@ -104,14 +104,14 @@ def stamp(page_id, *path):
     node = get_page({'id': page_id})['data']
     for step in path:
         node = node[step]
-    return node['source']['scope']
+    return node['source']['list_scope']
 
 
 def test_the_stamp_names_the_page_and_the_place(app):
     assert stamp('customer_list', 'content') == 'customer_list:content.source'
     tabs = get_page({'id': 'partner_panel'})['data']['content']['tabs']
-    assert 'scope' not in tabs[0]['content']['source']
-    assert tabs[1]['content']['source']['scope'] == 'partner_panel:content.tabs.1.content.source'
+    assert 'list_scope' not in tabs[0]['content']['source']
+    assert tabs[1]['content']['source']['list_scope'] == 'partner_panel:content.tabs.1.content.source'
 
 
 def test_the_domain_comes_from_the_page_not_from_the_request(app):
@@ -129,13 +129,13 @@ def test_the_filters_narrow_the_domain_and_never_widen_it(app):
 def test_the_count_sees_the_domain_too(app):
     ref = stamp('customer_list', 'content')
     result = db_query({'format': 'records', 'count': True,
-                       'query': {'table': 'Partner', 'scope': {'ref': ref}}})
+                       'query': {'table': 'Partner', 'list_scope': {'ref': ref}}})
     assert result['data']['total'] == 3
 
 
 def test_a_trigger_is_taken_from_the_request_by_name(app):
     tabs = get_page({'id': 'partner_panel'})['data']['content']['tabs']
-    ref = tabs[1]['content']['source']['scope']
+    ref = tabs[1]['content']['source']['list_scope']
     assert names({'table': 'Partner'}, ref=ref, trigger={'id': 1}) == ['Acme North']
     with pytest.raises(Invalid, match="needs trigger 'id'"):
         names({'table': 'Partner'}, ref=ref)
@@ -155,7 +155,7 @@ def test_a_stamp_the_page_does_not_have_is_refused(app, ref):
 def test_a_stamp_on_another_table_is_refused(app):
     ref = stamp('customer_list', 'content')
     with pytest.raises(Invalid, match='is a list of Partner, not of Note'):
-        db_query({'format': 'records', 'query': {'table': 'Note', 'scope': {'ref': ref}}})
+        db_query({'format': 'records', 'query': {'table': 'Note', 'list_scope': {'ref': ref}}})
 
 
 def test_an_export_keeps_the_rows_the_domain_admits(app):
@@ -163,7 +163,61 @@ def test_an_export_keeps_the_rows_the_domain_admits(app):
     ref = stamp('customer_list', 'content')
     file = export_file({'format': 'csv', 'ids': [1, 2, 3, 4],
                         'columns': [{'field': 'name', 'title': 'Name'}],
-                        'query': {'table': 'Partner', 'scope': {'ref': ref}}})
+                        'query': {'table': 'Partner', 'list_scope': {'ref': ref}}})
     text = file.content.decode('utf-8') if isinstance(file.content, bytes) else file.content
     assert 'Bolt' not in text
     assert all(name in text for name in ('Acme', 'Crane'))
+
+
+# -- A command given on the list -------------------------------------------------
+
+@pytest.fixture
+def dispatcher(app):
+    from kitebase.endpoints import CommandDispatcher, _ENDPOINTS
+    _ENDPOINTS['scope_echo'] = lambda params: {'seen': params}
+    dispatcher = CommandDispatcher()
+    dispatcher.endpoints = dict(_ENDPOINTS)
+    yield dispatcher
+    _ENDPOINTS.pop('scope_echo', None)
+
+
+def command(dispatcher, **params):
+    return dispatcher.call('scope_echo', {'table': 'Partner', **params})
+
+
+def test_a_command_gets_its_rows_and_not_the_scope(app, dispatcher):
+    ref = stamp('customer_list', 'content')
+    result = command(dispatcher, id=1, ids=[1, 3], view_ids=[3, 1, 4], list_scope={'ref': ref})
+    assert result['status'] == 'success'
+    assert result['data']['seen'] == {'table': 'Partner', 'id': 1, 'ids': [1, 3],
+                                      'view_ids': [3, 1, 4]}
+
+
+def test_a_row_outside_the_domain_refuses_the_whole_command(app, dispatcher):
+    ref = stamp('customer_list', 'content')
+    result = command(dispatcher, ids=[1, 2, 3], list_scope={'ref': ref})   # 2 is a supplier
+    assert result['code'] == 400
+    assert '1 of the 3 rows are not in this list' in result['message']
+
+
+def test_a_row_that_does_not_exist_is_outside_too(app, dispatcher):
+    ref = stamp('customer_list', 'content')
+    result = command(dispatcher, id=99, list_scope={'ref': ref})
+    assert 'The row is not in this list' in result['message']
+
+
+def test_the_trigger_of_a_detail_list_holds_for_its_commands(app, dispatcher):
+    tabs = get_page({'id': 'partner_panel'})['data']['content']['tabs']
+    ref = tabs[1]['content']['source']['list_scope']
+    assert command(dispatcher, ids=[4], list_scope={'ref': ref, 'trigger': {'id': 1}})['status'] == 'success'
+    assert command(dispatcher, ids=[4], list_scope={'ref': ref, 'trigger': {'id': 3}})['code'] == 400
+
+
+def test_without_a_scope_nothing_is_checked(app, dispatcher):
+    assert command(dispatcher, ids=[2])['data']['seen']['ids'] == [2]
+
+
+def test_a_command_without_rows_runs_with_its_scope_checked(app, dispatcher):
+    ref = stamp('customer_list', 'content')
+    assert command(dispatcher, list_scope={'ref': ref})['status'] == 'success'
+    assert command(dispatcher, list_scope={'ref': 'customer_list:content.nowhere'})['code'] == 400
