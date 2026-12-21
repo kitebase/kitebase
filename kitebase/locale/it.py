@@ -6,6 +6,8 @@ register_translations('it', {
     "Table '{name}' not found":         "Tabella '{name}' non trovata",
     "Unsupported method: '{method}'":   "Metodo non supportato: '{method}'",
     'Record with id {id} not found':    'Record con id {id} non trovato',
+    "db get reads one record, by '{field}': lists are read with the endpoint 'query'":
+        "db get legge un record, per '{field}': le liste si leggono con l'endpoint 'query'",
     # references to a record of any table (kitebase.refs)
     'No {model} {id}':                  '{model} {id} non trovato',
     'No data provided for creation':    'Nessun dato fornito per la creazione',

@@ -311,19 +311,20 @@ def test_the_count_is_checked_too(app):
     assert result['code'] == 403
 
 
-def test_db_get_asks_read_by_id_and_as_a_list(app):
+def test_db_get_asks_read(app):
     guard = guarded(app)
     assert send('db', {'table': 'Book', 'method': 'get', 'id': 1})['status'] == 'success'
-    assert send('db', {'table': 'Book', 'method': 'get'})['status'] == 'success'
-    assert guard.asked == ['Book.read', 'Book.read']
+    assert guard.asked == ['Book.read']
 
 
-def test_db_get_refuses_a_filter(app):
-    """Lists are filtered by the endpoint `query`; `db get` has no dialect of its own."""
+def test_db_get_refuses_a_list(app):
+    """Lists are read by the endpoint `query`, behaviors and search included;
+    `db get` reads one record by its key."""
     guarded(app)
-    result = send('db', {'table': 'Book', 'method': 'get', 'query': {'title': 'x'}})
-    assert result['status'] == 'error'
-    assert 'query' in result['message']
+    for data in ({}, {'query': {'title': 'x'}}, {'order_by': 'title'}):
+        result = send('db', {'table': 'Book', 'method': 'get', **data})
+        assert result['status'] == 'error', data
+        assert "'query'" in result['message']
 
 
 def test_export_file_reads_through_the_query(app):

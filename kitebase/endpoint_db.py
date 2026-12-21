@@ -11,7 +11,6 @@ from kitebase.errors import Invalid, NotFound, Refusal
 from kitebase.querybuilder import DynamicQueryBuilder
 from kitebase.i18n import _, _f
 from typing import Dict, Any
-from sqlalchemy import desc, asc
 from sqlalchemy import Date, DateTime, Integer, Time, inspect as sa_inspect
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -26,12 +25,9 @@ def db_operations(data: Dict[str, Any]) -> Dict[str, Any]:
     Parameters:
         - table: Name of the table/model to operate on
         - method: Operation to perform (get, create, update, delete)
-        - id: Optional ID for single record operations
+        - id: the record's key (named after the table's primary key); required
+          by get, update and delete. Lists are read with the endpoint `query`.
         - data: Data for create/update operations
-        - start: Pagination start index (default: 0)
-        - limit: Pagination limit (default: 100)
-        - order_by: Field to order by
-        - order_dir: Direction of ordering ('asc' or 'desc')
 
     Returns:
         Dictionary with operation results
@@ -183,69 +179,27 @@ def serialize_model(model, db_table=None) -> Dict[str, Any]:
 
 
 def handle_get(app, model_class, params: Dict[str, Any], db_table=None) -> Dict[str, Any]:
-    """Handle GET operations (list or single record)"""
-    record_id = params.get(pk_field(db_table))
-    start = int(params.get('start', 0))
-    limit = int(params.get('limit', 100))
-    # A filter here would be a second dialect beside the endpoint `query`:
-    # refused, so a list never comes back whole when a filter was meant.
-    if params.get('query'):
-        raise Invalid("db get takes no filters: lists are read with the endpoint 'query'")
-    order_by = params.get('order_by')
-    order_dir = params.get('order_dir', 'asc')
+    """Read one record by its key.
+
+    A list is read with the endpoint `query`, which applies the query
+    behaviors, the search and the paging that a list needs: a second way to
+    list would be one that skips them. A record opened by its key skips the
+    behaviors as `resolve` does, and is refused if the user may not see it.
+    """
+    key = pk_field(db_table)
+    record_id = params.get(key)
+    if record_id is None:
+        raise Invalid(_f("db get reads one record, by '{field}': lists are read with "
+                         "the endpoint 'query'", field=key))
 
     with app.get_session() as session:
-        if record_id:
-            # Get single record
-            record = session.get(model_class, record_id)
-            if not record or not access.row_visible(session, model_class, record_id):
-                raise NotFound(_f('Record with id {id} not found', id=record_id))
+        record = session.get(model_class, record_id)
+        if not record or not access.row_visible(session, model_class, record_id):
+            raise NotFound(_f('Record with id {id} not found', id=record_id))
 
-            data = serialize_model(record, db_table=db_table)
-            kitebase.refsets.attach(app, session, db_table, [data])
-            return {"status": "success", "data": data, "code": 200}
-        else:
-            # List records with filtering and pagination
-            query = session.query(model_class)
-
-            # The rows the user may read, when the permission holds only on some
-            rule = access.row_clause(model_class.__name__, 'read', app)
-            if rule is not None:
-                query = query.filter(rule)
-
-            # Apply ordering: on a column the client could not read, the
-            # order would tell what the values are.
-            if order_by:
-                column = getattr(model_class, order_by, None)
-                if column:
-                    if order_by in kitebase.utils.secret_columns(db_table):
-                        raise Invalid(f"Column '{order_by}' is not sortable")
-                    access.check_columns(model_class.__name__, [order_by])
-                    if order_dir.lower() == 'desc':
-                        query = query.order_by(desc(column))
-                    else:
-                        query = query.order_by(asc(column))
-
-            # Get total count (before pagination)
-            total_count = query.count()
-
-            # Apply pagination
-            query = query.offset(start).limit(limit)
-
-            # Execute query and serialize results
-            records = query.all()
-            result = [serialize_model(record, db_table=db_table) for record in records]
-
-            return {
-                "status": "success",
-                "data": {
-                    "records": result,
-                    "total": total_count,
-                    "start": start,
-                    "limit": limit
-                },
-                "code": 200
-            }
+        data = serialize_model(record, db_table=db_table)
+        kitebase.refsets.attach(app, session, db_table, [data])
+        return {"status": "success", "data": data, "code": 200}
 
 
 def coerce_value(model_class, key: str, value: Any) -> Any:

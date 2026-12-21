@@ -646,11 +646,6 @@ def test_naming_them_in_a_query_is_refused(app):
                    exceptions=VIEWER)['status'] == 'success'
 
 
-def test_a_list_of_db_get_refuses_them_too(app):
-    assert as_user('db', {'table': 'User', 'method': 'get', 'order_by': 'is_admin'},
-                   exceptions=KEEPER)['code'] == 403
-
-
 def _fields(page):
     found = {}
 
@@ -785,10 +780,7 @@ def test_a_joined_table_with_a_condition_is_refused(loans):
     assert 'only on some rows' in result['message']
 
 
-def test_db_get_lists_and_opens_only_the_rows_it_reaches(loans):
-    listed = as_member('db', {'table': 'Loan', 'method': 'get'})
-    assert sorted(r['id'] for r in listed['data']['records']) == [1, 2, 4]
-    assert listed['data']['total'] == 3
+def test_db_get_opens_only_the_rows_it_reaches(loans):
     assert as_member('db', {'table': 'Loan', 'method': 'get', 'id': 1})['status'] == 'success'
     assert as_member('db', {'table': 'Loan', 'method': 'get', 'id': 3})['code'] == 404
 
