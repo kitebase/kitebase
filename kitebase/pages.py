@@ -16,11 +16,12 @@ client renders and what the server accepts come from the same reading of the sam
 descriptor.
 """
 import copy
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from kitebase import access
-from kitebase.errors import NotFound
+from kitebase.errors import Invalid, NotFound
 import kitebase.presets
 import kitebase.refsets
 import kitebase.suggest
@@ -531,10 +532,116 @@ def _resolve(app: Any, page_id: str):
             _fill_fields(app, content)
         if isinstance(content, dict) and content.get('presets'):
             kitebase.presets.fill(app, content, field_from_column)
+        stamp_scopes(resolved, page_id)
         return resolved, collections
 
     auto = resolve_auto_page(app, page_id)
     return auto, {}
+
+
+# -- The scope of a list ------------------------------------------------------
+#
+# A `domain` is what makes a list the one its title says: "Customers" over the
+# partners. The server applies it from its own descriptor, as it does for the
+# collections of a tree: every `source` with a domain is stamped with where it
+# sits in its page, the client sends the stamp back with the query, and the
+# domain is read here again, never taken from the request. Without a stamp a
+# query is one on its table, under the ACL: a domain says which list, not who
+# may read what.
+
+SCOPE = 'scope'
+
+
+def stamp_scopes(page: Any, page_id: str, path: str = '') -> None:
+    """Write on every source that declares a domain the reference to it."""
+    if isinstance(page, list):
+        for i, item in enumerate(page):
+            stamp_scopes(item, page_id, f'{path}.{i}' if path else str(i))
+        return
+    if not isinstance(page, dict):
+        return
+    for key, value in page.items():
+        where = f'{path}.{key}' if path else key
+        if key == 'source' and isinstance(value, dict) and value.get('domain'):
+            value[SCOPE] = f'{page_id}:{where}'
+        stamp_scopes(value, page_id, where)
+
+
+def _conditions_of(spec: Any) -> List[Any]:
+    """A domain or a filter as a list of conditions: bare, a list, or {conditions}."""
+    if spec in (None, '', [], {}):
+        return []
+    if isinstance(spec, list):
+        return spec
+    if isinstance(spec, dict) and 'conditions' in spec and 'op' not in spec:
+        inner = spec['conditions']
+        return inner if isinstance(inner, list) else [inner]
+    return [spec]
+
+
+def _with_trigger(value: Any, trigger: Dict[str, Any], ref: str) -> Any:
+    """`$trigger.<field>` replaced by the value the client sent for it."""
+    if isinstance(value, str) and '$trigger.' in value:
+        def given(name: str) -> Any:
+            if name not in trigger:
+                raise Invalid(f"scope '{ref}': the domain needs trigger '{name}', "
+                              f"which the query does not send")
+            return trigger[name]
+        exact = re.fullmatch(r'\$trigger\.(\w+)', value)
+        if exact:
+            return given(exact.group(1))
+        return re.sub(r'\$trigger\.(\w+)', lambda m: str(given(m.group(1))), value)
+    if isinstance(value, list):
+        return [_with_trigger(v, trigger, ref) for v in value]
+    if isinstance(value, dict):
+        return {k: _with_trigger(v, trigger, ref) for k, v in value.items()}
+    return value
+
+
+def scope_domain(app: Any, scope: Any, table: Any) -> List[Any]:
+    """The conditions of the domain a scope names, for a query on `table`.
+
+    `scope` is `{ref, trigger}`: the stamp `stamp_scopes` wrote, and the values
+    of the `$trigger` fields the domain names. A stamp that names no source of
+    a page, or one of another table, is refused.
+    """
+    if not isinstance(scope, dict) or not isinstance(scope.get('ref'), str):
+        raise Invalid("scope is {ref, trigger}, with the ref its page stamped on the source")
+    ref = scope['ref']
+    trigger = scope.get('trigger') or {}
+    if not isinstance(trigger, dict):
+        raise Invalid(f"scope '{ref}': trigger is a mapping of field to value")
+    page_id, _, path = ref.partition(':')
+    node = load_page(app, page_id) if page_id and path else None
+    for step in path.split('.') if node is not None else ():
+        if isinstance(node, list) and step.isdigit() and int(step) < len(node):
+            node = node[int(step)]
+        elif isinstance(node, dict):
+            node = node.get(step)
+        else:
+            node = None
+            break
+    if not isinstance(node, dict) or node.get(SCOPE) != ref:
+        raise Invalid(f"scope '{ref}' names no list with a domain")
+    if node.get('model') != table:
+        raise Invalid(f"scope '{ref}' is a list of {node.get('model')}, not of {table}")
+    return _conditions_of(_with_trigger(strip_meta(node['domain']), trigger, ref))
+
+
+def apply_scope(app: Any, query_def: Dict[str, Any]) -> Dict[str, Any]:
+    """The query with the domain of its scope, if it has one, ANDed to its filters.
+
+    The domain goes in as a group of its own beside what the client filtered:
+    joined to a list that opens with `'op', 'or'` it would become one more
+    branch of the disjunction, and widen the list instead of narrowing it.
+    """
+    if SCOPE not in query_def:
+        return query_def
+    query_def = dict(query_def)
+    domain = scope_domain(app, query_def.pop(SCOPE), query_def.get('table'))
+    filters = _conditions_of(query_def.get('filters'))
+    query_def['filters'] = {'conditions': [domain, filters] if filters else domain}
+    return query_def
 
 
 def load_page(app: Any, page_id: str) -> Optional[Dict[str, Any]]:

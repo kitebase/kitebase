@@ -32,6 +32,7 @@ import json
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import kitebase
+import kitebase.pages
 import kitebase.refsets
 from kitebase.apptime import today
 from kitebase.endpoint_db import pk_field
@@ -118,6 +119,8 @@ def export_file(data: Dict[str, Any]) -> Any:
     query, ids, columns = situation['query'], situation['ids'], situation['columns']
     table = query['table']
     app = kitebase.utils.get_app()
+    # The rows of a list with a domain are those its page admits (pages.apply_scope)
+    query = kitebase.pages.apply_scope(app, query)
     pk = pk_field(app.tables.get(table))
 
     # The key goes first, always: it is what an import names a row by.

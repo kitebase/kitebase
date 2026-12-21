@@ -4,6 +4,7 @@ from kitebase import tokens
 import kitebase.transforms
 import kitebase.media
 import kitebase.refsets
+import kitebase.pages
 from kitebase import flow
 from kitebase import access
 from kitebase.endpoints import endpoint
@@ -535,7 +536,8 @@ def db_query(data: Dict[str, Any]) -> Dict[str, Any]:
 
     Parameters:
         - format: The desired format for the result from the ones provided by execute_query method
-        - query: Dict for DynamicQueryBuilder
+        - query: Dict for DynamicQueryBuilder; its `scope` names the list of a page
+          whose domain applies (kitebase.pages.apply_scope)
         - count (bool, default false): if true, also return total_count (runs a COUNT subquery)
         - limit (int, optional): shorthand — merged into query dict if not already set there
         - offset (int, optional): shorthand — merged into query dict if not already set there
@@ -561,6 +563,9 @@ def db_query(data: Dict[str, Any]) -> Dict[str, Any]:
         query_def = {**query_def, 'offset': data['offset']}
 
     app = kitebase.utils.get_app()
+    # The list a page declares with a domain is read with it (pages.apply_scope)
+    if isinstance(query_def, dict):
+        query_def = kitebase.pages.apply_scope(app, query_def)
     # A RefSet named in the select is read apart, as a list per record
     main_table = app.tables.get(query_def.get('table')) if isinstance(query_def, dict) else None
     query_def, sets = kitebase.refsets.from_select(main_table, query_def)
