@@ -92,8 +92,8 @@ environment. `uv run kite.py <command>` is the same thing, longer.
 | `dump-table [Table ...]` | The effective table schema after the merge |
 | `dump-types [--include-builtin]` | The type registry as an inheritance tree |
 | `db-check` | What differs between the schema and the database (read-only; exits 1 if anything does) |
-| `db-sync [--dry-run] [--force]` | Apply what loses no data; `--force` also drops and truncates |
-| `db-backup [dest]` | A consistent copy of a SQLite database, with the server running |
+| `db-sync [--dry-run] [--force]` | Apply what loses no data, after a backup; `--force` also drops and truncates |
+| `db-backup [dest]` | A consistent copy of the database with the server running: a SQLite snapshot, or `pg_dump` |
 | `run [name] [...]` | A command a plugin brings, such as `run website-css`; with no name, the list of them |
 | `dev` | This server and the admin client together, reloading |
 | `build-client` | The admin client compiled into `clientui/` |
@@ -173,7 +173,16 @@ client:
 ```
 
 Optional sections (`schema`, `dataview`, `password_policy`, `locale`, ...) have
-sane defaults; add them only to override. A name provided by two plugin roots is
+sane defaults; add them only to override. On Postgres, `db-backup` (and `db-sync`,
+which takes one first) runs `pg_dump` from the PATH, which must be as new as the
+server; one that runs elsewhere, such as the server's own in its container, is named:
+
+```yaml
+backup:
+  pg_dump: docker exec -i -e PGPASSWORD postgres pg_dump
+```
+
+The password reaches it through the environment, never the command line. A name provided by two plugin roots is
 refused: the scaffold's own `users` excludes the one in the shared plugins.
 
 ### Variants

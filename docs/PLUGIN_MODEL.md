@@ -1168,6 +1168,12 @@ tables:
         description: "Search by title and year"
 ```
 
+Every table has a primary key: without one the application refuses to start,
+naming the table. A record is opened by a key of one column; a key of several is
+read through `query` but not opened as a record, and `check` says so (an info,
+`key-composite`). Where the natural key is a pair (a sensor and an instant), an `id`
+with a `unique` index on the pair works everywhere.
+
 ### 4.3 Table Properties
 
 | Property | Default | Description |
@@ -2062,6 +2068,8 @@ All filtering is client-side.
 | `id` | model | Record id for forms — `$props.id` or `$trigger.id` |
 | `joins` | model | List of join definitions (simple or M2M) |
 | `order_by` | model | Default sort — list of fields, prefix `-` for descending |
+| `domain` | model | The rows the list is (the customers of the partners): applied by the server from the page, and no rule of the user removes it |
+| `defaults` | model | What a record created from the list is born with: the other half of `domain` |
 | `endpoint` | endpoint | Op name passed to `api.endpoint()` |
 | `params` | endpoint | Parameters forwarded to the endpoint |
 | `data` | inline | Array reference, typically `$props.items` |
