@@ -14,7 +14,8 @@ GET and POST: a POST brings its form fields and its files, or the bytes of its
 body when it is not a multipart, and every request its cookies and headers. A
 reply sets cookies with `set_cookie`, and `sign` and `unsign` keep a value the
 browser holds from being forged: a session, a return address. `base(config)`
-returns where the plugin is mounted ('/site', '' for the root) or None to stay
+returns where the plugin is mounted ('/site', '' for the root), a list of bases
+when it answers in several places (`request.base` says which), or None to stay
 out. Both adapters mount the same routes (`mounted`) and answer through
 `answer`, so FastAPI and Flask serve the same bytes.
 
@@ -27,7 +28,7 @@ import hmac
 import logging
 import time
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
 
 from kitebase.clientui import client_settings
 from kitebase.errors import NotFound
@@ -48,6 +49,7 @@ class WebRequest:
     headers: Dict[str, str] = field(default_factory=dict)    # names in lower case
     files: Dict[str, UploadedFile] = field(default_factory=dict)   # the files of a multipart
     body: bytes = b''                           # as it arrived; empty for a multipart
+    base: str = ''                              # where the route is mounted, '/site'
 
 
 @dataclass
@@ -60,7 +62,7 @@ class WebReply:
 
 
 Handler = Callable[[Any, WebRequest], WebReply]
-Base = Callable[[Dict[str, Any]], Optional[str]]
+Base = Callable[[Dict[str, Any]], Union[str, List[str], None]]
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,14 @@ def register_web(name: str, handle: Handler, *, base: Base) -> None:
     """Declare that the calling module answers the pages of `name`."""
     owner = caller()
     _ROUTES.add(name, WebRoute(name, owner, handle, base), owner=owner)
+
+
+def first_of_each(pairs: Iterable[Tuple[str, Any]]) -> Dict[str, Any]:
+    """One value per name: a name sent twice counts for the first, on every framework."""
+    found: Dict[str, Any] = {}
+    for name, value in pairs:
+        found.setdefault(name, value)
+    return found
 
 
 def is_multipart(content_type: Optional[str]) -> bool:
@@ -98,10 +108,9 @@ def mounted(config: Dict[str, Any], api: str) -> List[Tuple[str, WebRoute]]:
     client = client_settings(config).base
     found: List[Tuple[str, WebRoute]] = []
     taken: Dict[str, WebRoute] = {}
-    for route in _ROUTES.values():
-        base = route.base(config)
-        if base is None:
-            continue
+    asked = [(route, route.base(config)) for route in _ROUTES.values()]
+    for route, base in [(route, base) for route, bases in asked if bases is not None
+                        for base in ([bases] if isinstance(bases, str) else bases)]:
         if base and (not base.startswith('/') or base.endswith('/')):
             raise ValueError(f"web route '{route.name}': base {base!r} starts with '/' "
                              f"and does not end with one, as in '/site' ('' for the root)")
@@ -185,5 +194,5 @@ def unsign(token: Optional[str], purpose: str, max_age: int) -> Optional[str]:
         if time.time() - int(issued) > max_age:
             return None
         return base64.urlsafe_b64decode(encoded.encode()).decode()
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, TypeError):                 # TypeError: a mac outside ASCII
         return None

@@ -197,13 +197,14 @@ def register_flask(target, kitebase_app, plugins, secret_key: str, *,
         return Response(media_chunks(answer.path), status=200, headers=headers,
                         mimetype=answer.headers['Content-Type'], direct_passthrough=True)
 
-    for base, route in web.mounted(config, prefix):
-        _mount_web(target, kitebase_app, base, route, prefix)
+    for n, (base, route) in enumerate(web.mounted(config, prefix)):
+        _mount_web(target, kitebase_app, base, route, prefix, f'kitebase_web_{route.name}_{n}')
 
     return auth
 
 
-def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str) -> None:
+def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str,
+               name: str) -> None:
     """The pages of one web route (kitebase.web), under its base."""
     from flask import Response, redirect, request
     from kitebase.media import UploadedFile
@@ -219,7 +220,7 @@ def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str)
                                request.cookies.to_dict(),
                                {k.lower(): v for k, v in request.headers.items()},
                                {k: uploaded(f) for k, f in request.files.items() if f.filename},
-                               body)
+                               body, base)
         r = web.answer(kitebase_app, route, asked)
         response = Response(r.body, status=r.status, content_type=r.content_type,
                             headers=r.headers or None)
@@ -227,7 +228,6 @@ def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str)
             response.headers.add('Set-Cookie', cookie)
         return response
 
-    name = f'kitebase_web_{route.name}'
     if base:
         target.add_url_rule(base, f'{name}_base', lambda: redirect(f'{base}/'),
                             strict_slashes=True)

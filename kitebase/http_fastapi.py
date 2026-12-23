@@ -208,13 +208,14 @@ def register_fastapi(target, kitebase_app, plugins, secret_key: str, *,
         return StreamingResponse(media_chunks(answer.path), headers=headers,
                                  media_type=answer.headers['Content-Type'])
 
-    for base, route in web.mounted(config, prefix):
-        _mount_web(target, kitebase_app, base, route, prefix)
+    for n, (base, route) in enumerate(web.mounted(config, prefix)):
+        _mount_web(target, kitebase_app, base, route, prefix, f'kitebase_web_{route.name}_{n}')
 
     return auth
 
 
-def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str) -> None:
+def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str,
+               name: str) -> None:
     """The pages of one web route (kitebase.web), under its base."""
     from fastapi import Request, Response
     from fastapi.responses import RedirectResponse
@@ -231,15 +232,15 @@ def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str)
         if not web.is_multipart(request.headers.get('content-type')):
             body = await request.body()
         if request.method == 'POST':
-            for k, v in (await request.form()).multi_items():
-                if isinstance(v, str):
-                    form[k] = v
-                elif v.filename:
-                    files.setdefault(k, uploaded(v))
-        asked = web.WebRequest(path, dict(request.query_params), api, request.method, form,
+            parts = (await request.form()).multi_items()
+            form = web.first_of_each((k, v) for k, v in parts if isinstance(v, str))
+            files = web.first_of_each((k, uploaded(v)) for k, v in parts
+                                      if not isinstance(v, str) and v.filename)
+        query = web.first_of_each(request.query_params.multi_items())
+        asked = web.WebRequest(path, query, api, request.method, form,
                                dict(request.cookies),
                                {k.lower(): v for k, v in request.headers.items()},
-                               files, body)
+                               files, body, base)
         try:
             r = await run_in_threadpool(web.answer, kitebase_app, route, asked)
         finally:
@@ -253,7 +254,6 @@ def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str)
     async def root(request: Request) -> Response:
         return await page(request)
 
-    name = f'kitebase_web_{route.name}'
     if base:
         target.add_api_route(base, lambda: RedirectResponse(f'{base}/'), methods=['GET'],
                              include_in_schema=False, name=f'{name}_base')

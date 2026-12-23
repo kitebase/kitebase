@@ -216,6 +216,24 @@ def test_a_post_brings_its_form_and_the_cookies_come_and_go(framework):
     assert body(r) == b'<p>GET  yes</p>'
 
 
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_one_route_answers_on_several_bases(framework):
+    web.register_web('gate', lambda app, r: web.WebReply(f'{r.base} {r.path}'),
+                     base=lambda config: ['/one', '/two'])
+    c = client(framework, {})
+    assert body(c.get('/one/a')) == b'/one a'
+    assert body(c.get('/two/b')) == b'/two b'
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_a_name_sent_twice_counts_for_the_first(framework):
+    c = client(framework, {'pages': {'base': '/site'}})
+    assert body(c.get('/site/about?q=1&q=2')) == b'<p>about 1</p>'
+    r = c.post('/site/echo', headers={'Content-Type': 'application/x-www-form-urlencoded'},
+               **{'data' if framework == 'flask' else 'content': b'name=Anna&name=Bruno'})
+    assert body(r) == b'<p>POST Anna </p>'
+
+
 def test_a_signed_value_comes_back_only_as_it_was_signed(monkeypatch):
     web.set_secret(SECRET)
     token = web.sign('reader:anna', 'session')
@@ -225,5 +243,6 @@ def test_a_signed_value_comes_back_only_as_it_was_signed(monkeypatch):
     forged = web.sign('staff:admin', 'session').split('.')[0]
     assert web.unsign(f'{forged}.{issued}.{mac}', 'session', 60) is None
     assert web.unsign('rubbish', 'session', 60) is None and web.unsign(None, 'session', 60) is None
+    assert web.unsign(f'{encoded}.{issued}.\xe9', 'session', 60) is None
     monkeypatch.setattr(web.time, 'time', lambda: int(issued) + 61)
     assert web.unsign(token, 'session', 60) is None                  # too old

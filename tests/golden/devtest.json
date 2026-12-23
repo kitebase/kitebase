@@ -7806,5 +7806,49 @@
    "$plugin": "acquisitions"
   },
   "$plugin": "acquisitions"
+ },
+ "gateways": {
+  "readers": {
+   "prefix": "/api/v1",
+   "routes": {
+    "status": {
+     "identity": "none",
+     "answer": {
+      "version": "1",
+      "$plugin": "library"
+     },
+     "$plugin": "library"
+    },
+    "book": {
+     "operation": "query",
+     "params": {
+      "format": "records",
+      "query": {
+       "table": "Book",
+       "select": [
+        "title"
+       ],
+       "filters": {
+        "conditions": [
+         {
+          "isbn": "$param1",
+          "$plugin": "library"
+         }
+        ],
+        "$plugin": "library"
+       },
+       "limit": 1,
+       "$plugin": "library"
+      },
+      "$plugin": "library"
+     },
+     "value": "title",
+     "$plugin": "library"
+    },
+    "$plugin": "library"
+   },
+   "$plugin": "library"
+  },
+  "$plugin": "library"
  }
 }

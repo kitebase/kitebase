@@ -1,0 +1,22 @@
+# A door for a handheld reader of barcodes (commons gateway), which speaks its
+# own protocol: a GET with positional parameters, answered in one envelope.
+#
+#   curl -d 'user=desk&password=desk' localhost:8300/api/v1/token
+#   curl -H 'Authorization: Bearer <token>' 'localhost:8300/api/v1/book?param1=<isbn>'
+gateways:
+  readers:
+    prefix: /api/v1
+    routes:
+      status:
+        identity: none
+        answer: { version: "1" }
+      book:
+        operation: query
+        params:
+          format: records
+          query:
+            table: Book
+            select: [title]
+            filters: { conditions: [{ isbn: $param1 }] }
+            limit: 1
+        value: title
