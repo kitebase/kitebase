@@ -10,14 +10,16 @@ them, and the application's config says where they are mounted:
 `handle(app, request) -> WebReply` gets the path under the base, never the base
 itself, and where the API is mounted (`request.api`, '/kitebase'): the URLs
 the API gives out, a media file's among them, hang from there. A route answers
-GET and POST: a POST brings its form fields, and every request its cookies and
-headers. A reply sets cookies with `set_cookie`, and `sign` and `unsign` keep
-a value the browser holds from being forged: a session, a return address. `base(config)` returns where the plugin is mounted ('/site', '' for the
-root) or None to stay out. Both adapters mount the same routes (`mounted`) and
-answer through `answer`, so FastAPI and Flask serve the same bytes.
+GET and POST: a POST brings its form fields and its files, or the bytes of its
+body when it is not a multipart, and every request its cookies and headers. A
+reply sets cookies with `set_cookie`, and `sign` and `unsign` keep a value the
+browser holds from being forged: a session, a return address. `base(config)`
+returns where the plugin is mounted ('/site', '' for the root) or None to stay
+out. Both adapters mount the same routes (`mounted`) and answer through
+`answer`, so FastAPI and Flask serve the same bytes.
 
-The routes are registered before the compiled client, so a site under /site
-wins over a client mounted at "/".
+The narrower path answers first: /api/v1 before a site at the root, whoever
+registered first, and a site under /site before a client mounted at "/".
 """
 import base64
 import hashlib
@@ -27,7 +29,9 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
+from kitebase.clientui import client_settings
 from kitebase.errors import NotFound
+from kitebase.media import UploadedFile
 from kitebase.registry import Registry, caller
 
 log = logging.getLogger('kitebase')
@@ -42,6 +46,8 @@ class WebRequest:
     form: Dict[str, str] = field(default_factory=dict)       # the fields of a POST
     cookies: Dict[str, str] = field(default_factory=dict)
     headers: Dict[str, str] = field(default_factory=dict)    # names in lower case
+    files: Dict[str, UploadedFile] = field(default_factory=dict)   # the files of a multipart
+    body: bytes = b''                           # as it arrived; empty for a multipart
 
 
 @dataclass
@@ -74,15 +80,24 @@ def register_web(name: str, handle: Handler, *, base: Base) -> None:
     _ROUTES.add(name, WebRoute(name, owner, handle, base), owner=owner)
 
 
-def mounted(config: Dict[str, Any]) -> List[Tuple[str, WebRoute]]:
-    """(base, route) for every route the configuration mounts.
+def is_multipart(content_type: Optional[str]) -> bool:
+    """Whether a body carries files, which are read in chunks and never whole."""
+    return (content_type or '').lower().startswith('multipart/')
 
-    A base is '' or starts with '/' and does not end with one: anything else,
-    or two routes on the same base, is an error at startup rather than a page
-    that answers from the wrong place.
+
+def mounted(config: Dict[str, Any], api: str) -> List[Tuple[str, WebRoute]]:
+    """(base, route) for every route the configuration mounts, the narrower first.
+
+    `api` is where the API is mounted ('/kitebase', '' when the host's
+    blueprint decides). A base is '' or starts with '/' and does not end with
+    one. Anything else is an error at startup, and so is a base already taken:
+    by another route, by the API, by the compiled client. One base inside
+    another is fine. The order matters to FastAPI, where the first route that
+    matches answers.
     """
+    client = client_settings(config).base
     found: List[Tuple[str, WebRoute]] = []
-    taken: Dict[str, str] = {}
+    taken: Dict[str, WebRoute] = {}
     for route in _ROUTES.values():
         base = route.base(config)
         if base is None:
@@ -91,11 +106,18 @@ def mounted(config: Dict[str, Any]) -> List[Tuple[str, WebRoute]]:
             raise ValueError(f"web route '{route.name}': base {base!r} starts with '/' "
                              f"and does not end with one, as in '/site' ('' for the root)")
         if base in taken:
-            raise ValueError(f"web routes '{taken[base]}' and '{route.name}' "
-                             f"are both mounted on {base or '/'}")
-        taken[base] = route.name
+            other = taken[base]
+            raise ValueError(f"web routes '{other.name}' ({other.owner}) and '{route.name}' "
+                             f"({route.owner}) are both mounted on {base or '/'}")
+        if api and f'{base}/'.startswith(f'{api}/'):
+            raise ValueError(f"web route '{route.name}' ({route.owner}): {base} belongs to "
+                             f"the API, mounted on {api}")
+        if base and base == client:
+            raise ValueError(f"web route '{route.name}' ({route.owner}): {base} is where "
+                             f"the client is mounted")
+        taken[base] = route
         found.append((base, route))
-    return found
+    return sorted(found, key=lambda item: item[0].count('/'), reverse=True)
 
 
 def answer(app: Any, route: WebRoute, request: WebRequest) -> WebReply:

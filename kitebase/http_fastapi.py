@@ -208,7 +208,7 @@ def register_fastapi(target, kitebase_app, plugins, secret_key: str, *,
         return StreamingResponse(media_chunks(answer.path), headers=headers,
                                  media_type=answer.headers['Content-Type'])
 
-    for base, route in web.mounted(config):
+    for base, route in web.mounted(config, prefix):
         _mount_web(target, kitebase_app, base, route, prefix)
 
     return auth
@@ -219,15 +219,31 @@ def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str)
     from fastapi import Request, Response
     from fastapi.responses import RedirectResponse
     from starlette.concurrency import run_in_threadpool
+    from starlette.datastructures import UploadFile
+    from kitebase.media import UploadedFile
+
+    def uploaded(part: UploadFile) -> UploadedFile:
+        return UploadedFile(part.filename, iter(lambda: part.file.read(64 * 1024), b''))
 
     async def page(request: Request, path: str = '') -> Response:
-        form = {}
+        form, files, body = {}, {}, b''
+        # Before the form: parsing it consumes the stream.
+        if not web.is_multipart(request.headers.get('content-type')):
+            body = await request.body()
         if request.method == 'POST':
-            form = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
+            for k, v in (await request.form()).multi_items():
+                if isinstance(v, str):
+                    form[k] = v
+                elif v.filename:
+                    files.setdefault(k, uploaded(v))
         asked = web.WebRequest(path, dict(request.query_params), api, request.method, form,
                                dict(request.cookies),
-                               {k.lower(): v for k, v in request.headers.items()})
-        r = await run_in_threadpool(web.answer, kitebase_app, route, asked)
+                               {k.lower(): v for k, v in request.headers.items()},
+                               files, body)
+        try:
+            r = await run_in_threadpool(web.answer, kitebase_app, route, asked)
+        finally:
+            await request.close()
         response = Response(content=r.body, status_code=r.status, media_type=r.content_type,
                             headers=r.headers or None)
         for cookie in r.cookies:

@@ -2,9 +2,10 @@
 
 What is proven is the translation, the same on Flask and on FastAPI: the path
 under the base reaches the handler, the reply comes back with its status and
-type, the handler learns where the API is mounted, a POST brings its form and
-the cookies come and go, the base without a slash redirects, a NotFound is a
-404 page and a failure a 500 page. A base the configuration does not give
+type, the handler learns where the API is mounted, a POST brings its form, its
+files or its body and the cookies come and go, the base without a slash redirects, a NotFound is a
+404 page and a failure a 500 page. The narrower base answers first, and one
+already taken is refused. A base the configuration does not give
 mounts nothing; at the root the pages leave the compiled client and the API where
 they are. A signed value comes back only as it was signed, for its
 purpose, in time.
@@ -126,13 +127,82 @@ def test_pages_at_the_root_leave_the_admin_and_the_api_where_they_are(framework,
 @pytest.mark.parametrize('base', ['site', '/site/'])
 def test_a_malformed_base_is_refused(base):
     with pytest.raises(ValueError, match="starts with '/'"):
-        web.mounted({'pages': {'base': base}})
+        web.mounted({'pages': {'base': base}}, '/kitebase')
 
 
 def test_two_routes_on_one_base_are_refused():
     web.register_web('other', handle, base=lambda config: '/site')
     with pytest.raises(ValueError, match='both mounted'):
-        web.mounted({'pages': {'base': '/site'}})
+        web.mounted({'pages': {'base': '/site'}}, '/kitebase')
+
+
+@pytest.mark.parametrize('base', ['/kitebase', '/kitebase/media'])
+def test_a_base_of_the_api_is_refused(base):
+    with pytest.raises(ValueError, match='belongs to the API'):
+        web.mounted({'pages': {'base': base}}, '/kitebase')
+
+
+def test_a_base_that_only_starts_like_the_api_is_not_the_api():
+    assert web.mounted({'pages': {'base': '/kitebases'}}, '/kitebase')
+    assert web.mounted({'pages': {'base': '/site'}}, '')       # the host's blueprint decides
+
+
+def test_the_base_of_the_client_is_refused():
+    with pytest.raises(ValueError, match='where the client is mounted'):
+        web.mounted({'pages': {'base': '/admin'}, 'client': {'role': 'admin'}}, '/kitebase')
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_the_narrower_base_answers_first(framework):
+    """The wider ones are registered before: the order of the plugins decides nothing."""
+    web.register_web('api', lambda app, r: web.WebReply(f'api {r.path}'), base=lambda c: '/api')
+    web.register_web('v1', lambda app, r: web.WebReply(f'v1 {r.path}'), base=lambda c: '/api/v1')
+    c = client(framework, {'pages': {'base': ''}})
+    assert body(c.get('/api/v1/token')) == b'v1 token'
+    assert body(c.get('/api/v2/token')) == b'api v2/token'
+    assert body(c.get('/about')) == b'<p>about </p>'
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+def test_a_multipart_brings_its_files_and_no_body(framework):
+    seen = {}
+
+    def receive(app, request):
+        seen.update(form=request.form, body=request.body,
+                    files={k: (f.filename, f.read(1_000_000)) for k, f in request.files.items()})
+        return web.WebReply('ok')
+
+    web.register_web('gate', receive, base=lambda config: '/gate')
+    content = b'0123456789' * 20_000                # more than one chunk
+    c = client(framework, {})
+    if framework == 'flask':
+        import io
+        r = c.post('/gate/upload', data={'token': 'abc', 'file': (io.BytesIO(content), 'a.json')},
+                   content_type='multipart/form-data')
+    else:
+        r = c.post('/gate/upload', data={'token': 'abc'}, files={'file': ('a.json', content)})
+    assert body(r) == b'ok'
+    assert seen == {'form': {'token': 'abc'}, 'body': b'', 'files': {'file': ('a.json', content)}}
+
+
+@pytest.mark.parametrize('framework', ['flask', 'fastapi'])
+@pytest.mark.parametrize('kind, sent, form', [
+    ('application/json', b'{"b": 1,  "a": 2}', {}),
+    ('application/x-www-form-urlencoded', b'name=Anna&x=1', {'name': 'Anna', 'x': '1'}),
+])
+def test_the_body_arrives_as_it_was_sent(framework, kind, sent, form):
+    """Byte for byte: a signature is computed on them. A form is read as well."""
+    seen = {}
+
+    def receive(app, request):
+        seen.update(body=request.body, form=request.form, files=request.files)
+        return web.WebReply('ok')
+
+    web.register_web('gate', receive, base=lambda config: '/gate')
+    c = client(framework, {})
+    payload = {'data': sent} if framework == 'flask' else {'content': sent}
+    assert body(c.post('/gate/hook', headers={'Content-Type': kind}, **payload)) == b'ok'
+    assert seen == {'body': sent, 'form': form, 'files': {}}
 
 
 @pytest.mark.parametrize('framework', ['flask', 'fastapi'])

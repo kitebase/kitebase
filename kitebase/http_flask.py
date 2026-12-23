@@ -197,7 +197,7 @@ def register_flask(target, kitebase_app, plugins, secret_key: str, *,
         return Response(media_chunks(answer.path), status=200, headers=headers,
                         mimetype=answer.headers['Content-Type'], direct_passthrough=True)
 
-    for base, route in web.mounted(config):
+    for base, route in web.mounted(config, prefix):
         _mount_web(target, kitebase_app, base, route, prefix)
 
     return auth
@@ -206,12 +206,20 @@ def register_flask(target, kitebase_app, plugins, secret_key: str, *,
 def _mount_web(target, kitebase_app, base: str, route: 'web.WebRoute', api: str) -> None:
     """The pages of one web route (kitebase.web), under its base."""
     from flask import Response, redirect, request
+    from kitebase.media import UploadedFile
+
+    def uploaded(part) -> UploadedFile:
+        return UploadedFile(part.filename, iter(lambda: part.stream.read(64 * 1024), b''))
 
     def page(path: str = '') -> Response:
+        # Before the form: parsing it consumes the stream.
+        body = b'' if web.is_multipart(request.content_type) else request.get_data()
         asked = web.WebRequest(path, request.args.to_dict(), api, request.method,
                                request.form.to_dict() if request.method == 'POST' else {},
                                request.cookies.to_dict(),
-                               {k.lower(): v for k, v in request.headers.items()})
+                               {k.lower(): v for k, v in request.headers.items()},
+                               {k: uploaded(f) for k, f in request.files.items() if f.filename},
+                               body)
         r = web.answer(kitebase_app, route, asked)
         response = Response(r.body, status=r.status, content_type=r.content_type,
                             headers=r.headers or None)
