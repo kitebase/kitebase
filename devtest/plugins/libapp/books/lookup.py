@@ -3,7 +3,8 @@ A text the catalogue does not carry, fetched from a public source on request.
 
 The bench for a call to the outside from a command of a list: the author's
 biography from Wikipedia, through the author's Wikidata id; the book's
-description from Open Library, through its ISBN. The command runs on the row
+description from Open Library, through its ISBN. The sources are declared in
+services.yaml (the plugin gateway). The command runs on the row
 under the cursor and writes the record; a text already there is replaced only
 once the person says so, the same command called again with `replace`.
 
@@ -13,11 +14,7 @@ books goes one book at a time, with a counter, and may be stopped between two
 books: the ones done stay written. A batch over the whole catalogue would be a
 job of its own, not a command.
 """
-import json
 import re
-import urllib.error
-import urllib.parse
-import urllib.request
 
 import kitebase
 from kitebase import access
@@ -25,24 +22,7 @@ from kitebase import errors
 from kitebase.endpoints import endpoint
 from kitebase.notify import notify
 
-TIMEOUT = 10
-USER_AGENT = 'kitebase-devtest/1.0 (https://github.com/kitebase)'
-
-
-class NotFound(Exception):
-    """The source answered, and has nothing for this record."""
-
-
-def _get_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
-                                               'Accept': 'application/json'})
-    try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            return json.loads(resp.read())
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            raise NotFound() from e
-        raise
+from gateway.services import ask
 
 
 def _fetch(table: str, data: dict, column: str, what: str, find) -> dict:
@@ -65,24 +45,12 @@ def _fetch(table: str, data: dict, column: str, what: str, find) -> dict:
         notify(f'Fetching {what.lower()} of {_name(record)}')
         try:
             text, source = find(record)
-        except NotFound:
+        except errors.NotFound:
             raise errors.NotFound(f'No {what.lower()} found') from None
-        except LookupError as e:
-            raise errors.Invalid(str(e)) from None
-        except NETWORK as e:
-            raise _unavailable(e) from None
         setattr(record, column, text)
         session.commit()
     return {'status': 'success', 'data': {
         'message': f'{what} from {source}', 'touched': [record_id]}}
-
-
-NETWORK = (urllib.error.URLError, TimeoutError, OSError)
-
-
-def _unavailable(e: Exception) -> errors.Unavailable:
-    reason = getattr(e, 'reason', None) or e
-    return errors.Unavailable(f'The source did not answer: {reason}', code=502)
 
 
 def _name(record) -> str:
@@ -91,31 +59,28 @@ def _name(record) -> str:
 
 # ── Author: Wikidata -> Wikipedia ──────────────────────────────────────────────
 
+# The Wikipedias of services.yaml
+WIKIPEDIAS = ('en', 'it')
+
+
 def _languages() -> list[str]:
     """The application's language first, English after it."""
     lang = kitebase.utils.get_app().plugins.config.get('locale') or 'en'
-    return [lang] if lang == 'en' else [lang, 'en']
+    return [lang for lang in dict.fromkeys((lang, 'en')) if lang in WIKIPEDIAS]
 
 
 def _author_bio(author) -> tuple[str, str]:
-    if not author.wikidata:
-        raise LookupError('This author has no Wikidata id: a search by name is to come')
     qid = author.wikidata
-    entity = _get_json(f'https://www.wikidata.org/wiki/Special:EntityData/{qid}.json')
-    sitelinks = entity['entities'][qid].get('sitelinks', {})
+    if not qid:
+        raise errors.Invalid('This author has no Wikidata id: a search by name is to come')
+    sitelinks = ask('wikidata_entity', qid=qid)['entities'][qid].get('sitelinks', {})
     for lang in _languages():
         link = sitelinks.get(f'{lang}wiki')
-        if not link:
-            continue
-        # The introduction of the article, as plain text: the lead, whole.
-        query = urllib.parse.urlencode({
-            'action': 'query', 'prop': 'extracts', 'exintro': 1, 'explaintext': 1,
-            'redirects': 1, 'titles': link['title'], 'format': 'json'})
-        pages = _get_json(f'https://{lang}.wikipedia.org/w/api.php?{query}')['query']['pages']
-        extract = next(iter(pages.values()), {}).get('extract', '').strip()
-        if extract:
-            return extract, f'Wikipedia ({lang})'
-    raise NotFound()
+        if link:
+            text = ask(f'wikipedia_{lang}_intro', title=link['title'])['text']
+            if text and text.strip():
+                return text.strip(), f'Wikipedia ({lang})'
+    raise errors.NotFound('No article')
 
 
 @endpoint('author_fetch_bio', access=access.PER_TABLE)
@@ -142,15 +107,15 @@ def _clean(text: str) -> str:
 def _book_description(book) -> tuple[str, str]:
     isbn = (book.isbn or '').replace('-', '').replace(' ', '')
     if not isbn:
-        raise LookupError('This book has no ISBN')
-    edition = _get_json(f'https://openlibrary.org/isbn/{isbn}.json')
-    text = _text(edition.get('description'))
-    if not text and edition.get('works'):
-        work = _get_json(f"https://openlibrary.org{edition['works'][0]['key']}.json")
-        text = _text(work.get('description'))
+        raise errors.Invalid('This book has no ISBN')
+    edition = ask('openlibrary_edition', isbn=isbn)
+    text = _text(edition['description'])
+    if not text and edition['work']:
+        work = ask('openlibrary_work', work=edition['work'].rsplit('/', 1)[1])
+        text = _text(work['description'])
     text = _clean(text)
     if not text:
-        raise NotFound()
+        raise errors.NotFound('No description')
     return text, 'Open Library'
 
 
@@ -190,11 +155,9 @@ def book_fetch_descriptions(data):
                     continue
                 try:
                     text, _source = _book_description(book)
-                except (NotFound, LookupError):
+                except (errors.NotFound, errors.Invalid):
                     missing += 1
                     continue
-                except NETWORK as e:
-                    raise _unavailable(e) from None
                 book.description = text
                 session.commit()
                 found += 1

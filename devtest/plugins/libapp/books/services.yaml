@@ -1,0 +1,46 @@
+# The public sources of lookup.py: no key, and a name in the User-Agent as
+# they ask of whoever calls. Wikipedia has a host for each language, and a host
+# is declared, never made of a value.
+services:
+  wikidata:
+    label: Wikidata
+    url: https://www.wikidata.org/wiki/Special:EntityData
+    headers: &who { User-Agent: "kitebase-devtest/1.0 (https://github.com/kitebase)" }
+    requests:
+      wikidata_entity:
+        access: Author.update
+        path: /{qid}.json
+
+  wikipedia_en:
+    label: Wikipedia
+    url: https://en.wikipedia.org/w
+    headers: *who
+    requests:
+      wikipedia_en_intro: &intro
+        doc: The introduction of an article, as plain text.
+        access: Author.update
+        path: /api.php
+        query: { action: query, prop: extracts, exintro: 1, explaintext: 1, redirects: 1,
+                 titles: $title, format: json, formatversion: 2 }
+        columns: { text: query.pages.0.extract }
+
+  wikipedia_it:
+    label: Wikipedia
+    url: https://it.wikipedia.org/w
+    headers: *who
+    requests:
+      wikipedia_it_intro: *intro
+
+  openlibrary:
+    label: Open Library
+    url: https://openlibrary.org
+    headers: *who
+    requests:
+      openlibrary_edition:
+        access: Book.update
+        path: /isbn/{isbn}.json
+        columns: { description: description, work: works.0.key }
+      openlibrary_work:
+        access: Book.update
+        path: /works/{work}.json
+        columns: { description: description }
