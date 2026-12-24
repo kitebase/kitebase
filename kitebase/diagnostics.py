@@ -171,6 +171,9 @@ def _walk(app: Any, obj: Any, path: str, plugin: Optional[str],
         if isinstance(obj.get('commands'), list):
             _check_commands(app, obj['commands'], f'{path}.commands', plugin, issues)
 
+        if 'buttons' in obj and isinstance(obj.get('name'), str):
+            _check_field_buttons(app, obj, path, plugin, issues)
+
         if isinstance(obj.get('phases'), list):
             _check_phases(app, obj, path, plugin, issues)
 
@@ -619,7 +622,8 @@ def _check_auto_pages(app: Any, issues: List[Dict[str, Any]]) -> None:
 
 def _check_commands(app: Any, commands: List[Any], path: str,
                     plugin: Optional[str], issues: List[Dict[str, Any]]) -> None:
-    """A command whose endpoint is not registered is not on the page: `get_page`
+    """A command, or a button of a field, whose endpoint is not registered is not
+    on the page: `get_page`
     drops it. That is the purpose when the endpoint belongs to a plugin the app
     does not load, and the declaring plugin says so under `optional`, with the
     endpoint named after it (`reports.print` and `optional: {reports: [...]}`).
@@ -643,9 +647,41 @@ def _check_commands(app: Any, commands: List[Any], path: str,
             continue
         issues.append(make_issue(
             'warning', 'command-endpoint-unknown', f"{path}[{cmd.get('id', '?')}].endpoint",
-            f"endpoint '{name}' is not registered, so the command is not shown; "
+            f"endpoint '{name}' is not registered, so it is not shown; "
             f"if it belongs to a plugin this app may not load, declare that plugin "
             f"under `optional`", owner))
+
+
+# The widgets with room for a button: the others have one of their own there
+_BUTTON_WIDGETS = ('text', 'number', 'currency', 'percent')
+
+
+def _check_field_buttons(app: Any, field: Dict[str, Any], path: str,
+                         plugin: Optional[str], issues: List[Dict[str, Any]]) -> None:
+    """The buttons inside a field: each with an id, which the merge needs, and
+    an endpoint; on a field that shows them, as far as its declaration tells."""
+    buttons = field['buttons']
+    if not isinstance(buttons, list):
+        issues.append(make_issue(
+            'error', 'field-buttons-list', f'{path}.buttons',
+            "buttons is a list: `buttons: [{id: ..., label: ..., endpoint: ...}]`", plugin))
+        return
+    for i, button in enumerate(buttons):
+        missing = [k for k in ('id', 'endpoint')
+                   if not isinstance(button, dict) or not isinstance(button.get(k), str)]
+        if missing:
+            issues.append(make_issue(
+                'error', 'field-button-incomplete', f'{path}.buttons[{i}]',
+                f"a button of a field needs {' and '.join(missing)}", plugin))
+    _check_commands(app, buttons, f'{path}.buttons', plugin, issues)
+
+    widget = field.get('widget')
+    own = next((k for k in ('foreign_key', 'choices', 'suggest') if field.get(k)), None)
+    if (widget and widget not in _BUTTON_WIDGETS) or (not widget and own):
+        issues.append(make_issue(
+            'warning', 'field-buttons-hidden', f'{path}.buttons',
+            f"only a text or a number field shows its buttons, and this one has "
+            f"{f'widget: {widget}' if widget else own}", plugin))
 
 
 def _check_phases(app: Any, content: Dict[str, Any], path: str,

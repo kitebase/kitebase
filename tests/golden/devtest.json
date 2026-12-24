@@ -3415,7 +3415,7 @@
            "target": "Genre",
            "field": "id"
           },
-          "width": "30%"
+          "width": "25%"
          },
          {
           "name": "publication_date",
@@ -3428,7 +3428,22 @@
          },
          {
           "name": "price",
-          "width": "15%"
+          "buttons": [
+           {
+            "id": "round",
+            "label": "Round up to the usual price",
+            "icon": "arrow-up-to-line",
+            "endpoint": "book_price_round",
+            "proposal": true
+           },
+           {
+            "id": "genre",
+            "label": "The average price of the genre",
+            "icon": "chart-column",
+            "endpoint": "book_price_of_genre",
+            "proposal": true
+           }
+          ]
          }
         ],
         "$plugin": "bookshop"

@@ -454,9 +454,9 @@ def command_label(command_id: str) -> str:
 
 
 def _complete_commands(obj: Any, endpoints: Optional[Dict[str, Any]]) -> None:
-    """Drop every command whose endpoint is not registered, and give the others
-    without a `label` the one their id spells, so that it is a string the
-    server translates like the declared ones.
+    """Drop every command, and every button of a field, whose endpoint is not
+    registered, and give the others without a `label` the one their id spells,
+    so that it is a string the server translates like the declared ones.
 
     An endpoint is missing when its module was not loaded: a plugin that lets
     an app go without printing (`optional:` in its config) declares the Print
@@ -470,7 +470,7 @@ def _complete_commands(obj: Any, endpoints: Optional[Dict[str, Any]]) -> None:
     if not isinstance(obj, dict):
         return
     for key, value in obj.items():
-        if key == 'commands' and isinstance(value, list):
+        if key in ('commands', 'buttons') and isinstance(value, list):
             if endpoints is not None:
                 value[:] = [cmd for cmd in value if not (
                     isinstance(cmd, dict) and isinstance(cmd.get('endpoint'), str)
@@ -911,8 +911,8 @@ def restrict(app: Any, obj: Any, in_collection: bool = False) -> None:
     """Take out of a resolved page what the current user cannot use. In place,
     on the copy `get_page` is about to send:
 
-    - commands, row actions and form buttons whose endpoint, page or `access:`
-      is refused; a row action on `db` asks the permission of its method;
+    - commands, row actions, form buttons and those inside a field whose
+      endpoint, page or `access:` is refused; a row action on `db` asks the permission of its method;
     - Add and Delete of a list on `T` without `T.create` / `T.delete`; Edit
       stays, it opens the record, and the form says whether it can be changed;
     - a form on `T` with neither `T.create` nor `T.update` is not editable;
@@ -952,7 +952,7 @@ def restrict(app: Any, obj: Any, in_collection: bool = False) -> None:
             _hide_gestures(obj, model)
 
     for key, value in obj.items():
-        if key == 'commands' and isinstance(value, list):
+        if key in ('commands', 'buttons') and isinstance(value, list):
             value[:] = [cmd for cmd in value if not isinstance(cmd, dict) or _can_act(app, cmd)]
         elif key == 'row' and isinstance(value, list):
             value[:] = [act for act in value if not isinstance(act, dict) or _can_act(app, act)]

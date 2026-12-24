@@ -194,11 +194,23 @@ pages:
                   foreign_key:
                     target: Genre
                     field: id
-                  width: 30%
+                  width: 25%
                 - name: publication_date
                   width: 20%
+                # Two buttons inside one field: the first is the one F4 runs. No
+                # width: a number takes the room of its digits and its buttons
                 - name: price
-                  width: 15%
+                  buttons:
+                    - id: round
+                      label: Round up to the usual price
+                      icon: arrow-up-to-line
+                      endpoint: book_price_round
+                      proposal: true
+                    - id: genre
+                      label: The average price of the genre
+                      icon: chart-column
+                      endpoint: book_price_of_genre
+                      proposal: true
 
         # The media bench: a cover uploaded on a new book too, a PDF that
         # opens in the browser's viewer. A section of its own, so the fields

@@ -215,5 +215,56 @@ def test_with_the_optional_plugin_loaded_its_endpoint_must_be_there():
     assert len(unknown_endpoints({'reports': ['phonebook']}, loaded=['reports'])) == 1
 
 
+# ── The buttons inside a field ────────────────────────────────────────────────
+
+RATE = {'id': 'today', 'label': 'Rate of the day', 'endpoint': 'rates.today'}
+
+
+def form_with(field, *registered, others=()):
+    pm = PluginsManager()
+    pm.config = {}
+    pm.plugins = {'demo_ui': Declarer({})}
+    for plugin, buttons in (('demo_ui', field), *others):
+        pm.merge_dicts({'pages': {'rate_form': {'content': {
+            'type': 'form', 'layout': [{'id': 'main', 'type': 'section', 'fields': [
+                {'name': 'rate', **buttons}]}]}}}}, plugin)
+    return FakeApp(pm, FakeDispatcher(*registered))
+
+
+def button_issues(field, *registered):
+    from kitebase.diagnostics import run_checks
+    return [i['code'] for i in run_checks(form_with(field, *registered))
+            if 'button' in i['code'] or i['code'] == 'command-endpoint-unknown']
+
+
+def shown_buttons(app):
+    page = strip_meta(load_page(app, 'rate_form'))
+    return [(b['id'], b['label']) for b in page['content']['layout'][0]['fields'][0]['buttons']]
+
+
+def test_a_button_goes_with_its_endpoint_and_takes_a_label_from_its_id():
+    field = {'buttons': [RATE, {'id': 'round_up', 'endpoint': 'rates.round'}]}
+    assert shown_buttons(form_with(field, 'rates.today')) == [('today', 'Rate of the day')]
+    assert [b[0] for b in shown_buttons(form_with(field, 'rates.today', 'rates.round'))] == \
+        ['today', 'round_up']
+
+
+def test_a_plugin_adds_a_button_before_that_of_another():
+    calculator = {'id': 'calculator', 'label': 'Calculator', 'endpoint': 'calc', '$before': 'today'}
+    app = form_with({'buttons': [RATE]}, 'rates.today', 'calc',
+                    others=[('calc', {'buttons': [calculator]})])
+    assert [b[0] for b in shown_buttons(app)] == ['calculator', 'today']
+
+
+def test_check_says_what_is_wrong_with_a_button():
+    assert button_issues({'buttons': [RATE]}, 'rates.today') == []
+    assert button_issues({'buttons': [RATE]}) == ['command-endpoint-unknown']
+    assert button_issues({'buttons': RATE}, 'rates.today') == ['field-buttons-list']
+    assert button_issues({'buttons': [{'label': 'Rate'}]}) == ['field-button-incomplete']
+    for field in ({'widget': 'date'}, {'choices': [{'value': 1}]}):
+        assert button_issues({**field, 'buttons': [RATE]}, 'rates.today') == ['field-buttons-hidden']
+    assert button_issues({'widget': 'currency', 'buttons': [RATE]}, 'rates.today') == []
+
+
 def test_a_registered_endpoint_says_nothing():
     assert unknown_endpoints({}, registered=('archivable', 'reports.print')) == []
