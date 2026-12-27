@@ -358,6 +358,10 @@ client:
       accent: "#2dd4bf"           # the dark palette's; absent = the light, lightened
 ```
 
+One key is about how the client works: the menu opens each entry in a tab of its
+own, beside what is being done. `tabs: false` under `client:` gives a single work
+area instead, where an entry takes the place of the previous one.
+
 Whatever is not declared keeps the client's default, and the defaults are the
 light and the dark palette the user switches between from the status bar (the
 choice stays in the browser). The images are read relative to the application's

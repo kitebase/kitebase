@@ -14,6 +14,7 @@ Kitebase has two natures, and an application says which one it has in the
       signin:             # what the client's own login page shows, before
         subtitle: ...     # anyone is signed in: public by construction,
         hint: ...         # a demo's "try admin / admin"
+      tabs: false         # one work at a time; absent = a tab for each
       icon: assets/logo.svg       # the mark in the header and on the login page
       icon_dark: assets/logo-dark.svg  # on the dark palette; absent = the icon
       favicon: assets/fav.svg     # the browser tab's; absent = the icon
@@ -85,6 +86,12 @@ def client_settings(config: Dict[str, Any]) -> ClientSettings:
     login = _page(section, 'login')
     logout = _page(section, 'logout')
     return ClientSettings(role, base, login, logout)
+
+
+def tabs_enabled(config: Dict[str, Any]) -> bool:
+    """`client.tabs`: whether the menu opens each work in a tab of its own.
+    Only `false` turns them off."""
+    return (config.get('client') or {}).get('tabs') is not False
 
 
 SIGNIN_KEYS = ('subtitle', 'hint')

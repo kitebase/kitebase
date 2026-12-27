@@ -223,6 +223,16 @@ def test_info_carries_the_look(tmp_path):
     assert client['header'] == {'height': 48}
 
 
+def test_the_tabs_are_there_unless_the_application_says_no():
+    def tabs(client):
+        info = srv.get_app_info({'name': 'bench', 'client': client}, '/kitebase')
+        return info['data']['client']['tabs']
+
+    assert tabs(None) is True
+    assert tabs({'tabs': True}) is True
+    assert tabs({'tabs': False}) is False
+
+
 def test_the_theme_keeps_the_known_keys_with_a_usable_value():
     config = {'client': {'theme': {
         'font': "Ubuntu, 'Segoe UI', sans-serif", 'accent': '#0f766e',

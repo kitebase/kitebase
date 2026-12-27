@@ -15,7 +15,7 @@ import traceback as _traceback
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
-from kitebase.clientui import client_look, client_settings, signin_texts
+from kitebase.clientui import client_look, client_settings, signin_texts, tabs_enabled
 from kitebase import diagnostics
 from kitebase.endpoints import FileResult
 from kitebase.media import MediaReply, UploadedFile, serve
@@ -262,8 +262,8 @@ def get_app_info(plugins_config: Dict[str, Any], api_prefix: str,
         the client at startup: who logs people in follows config.yaml without
         rebuilding it. It also carries what the login page shows before anyone
         is signed in: the app's `title`, `client.signin` (subtitle, hint) and
-        the look (icon, favicon, header, theme), written to be public, and nothing
-        else of the configuration.
+        the look (icon, favicon, header, theme), written to be public, whether
+        the work area has tabs, and nothing else of the configuration.
     """
 
     return {
@@ -275,6 +275,7 @@ def get_app_info(plugins_config: Dict[str, Any], api_prefix: str,
             'client': {**client_settings(plugins_config)._asdict(),
                        'title': plugins_config.get('title'),
                        'signin': signin_texts(plugins_config),
+                       'tabs': tabs_enabled(plugins_config),
                        **client_look(plugins_config, app_root)},
             'kitebase_api_prefix': api_prefix,
             'available_endpoints': {
