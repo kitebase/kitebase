@@ -94,6 +94,19 @@ def tabs_enabled(config: Dict[str, Any]) -> bool:
     return (config.get('client') or {}).get('tabs') is not False
 
 
+# Language, script and region of a BCP 47 tag: what the browser's Intl takes.
+# Anything it cannot parse (`it_IT`) would make every date a RangeError.
+_LOCALE_TAG = re.compile(r'[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|[0-9]{3}))?', re.IGNORECASE)
+
+
+def format_locale(config: Dict[str, Any]) -> Optional[str]:
+    """`format_locale`: how the client writes dates and numbers, `it` or `en-GB`.
+    None = as each browser does; so does a tag no browser reads, which `check`
+    reports."""
+    tag = config.get('format_locale')
+    return tag if isinstance(tag, str) and _LOCALE_TAG.fullmatch(tag) else None
+
+
 SIGNIN_KEYS = ('subtitle', 'hint')
 
 

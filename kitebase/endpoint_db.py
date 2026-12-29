@@ -7,6 +7,7 @@ import kitebase.refsets
 import kitebase.pages
 from kitebase import flow
 from kitebase import access
+from kitebase.clientui import format_locale
 from kitebase.endpoints import endpoint
 from kitebase.errors import Invalid, NotFound, Refusal
 from kitebase.querybuilder import DynamicQueryBuilder
@@ -740,6 +741,7 @@ def get_server_config(data: Dict[str, Any]) -> Dict[str, Any]:
             page_size: int,           # global DataView page size default
             export_max_rows: int,     # ceiling of an export (dataview.export_max_rows)
             locale: str,              # config.yaml `locale`
+            format_locale: str | None,  # config.yaml `format_locale`; None = the browser's
             app_title: str | None,    # config.yaml `title`, the name the chrome shows
             # (future) page_size_by_type: { reference, master, transaction, log }
             # Any other client-relevant keys from config.yaml dataview section
@@ -764,6 +766,7 @@ def get_server_config(data: Dict[str, Any]) -> Dict[str, Any]:
                 # loading every row, the server would refuse after.
                 'export_max_rows': max_rows(),
                 'locale': app.plugins.config.get('locale', 'en'),
+                'format_locale': format_locale(app.plugins.config),
                 'app_title': app.plugins.config.get('title'),
             },
             'types': _each_to_client(app.get_type_schema(include_builtin)),

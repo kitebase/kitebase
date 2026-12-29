@@ -1,5 +1,8 @@
 """get_server_config: what the client reads at startup from config.yaml."""
+import pytest
+
 import kitebase.utils
+from kitebase.diagnostics import _check_format_locale
 from kitebase.endpoint_db import get_server_config
 from kitebase.plugins import PluginsManager
 
@@ -27,7 +30,27 @@ def config_for(monkeypatch, config):
 
 def test_the_title_is_the_one_config_declares(monkeypatch):
     assert config_for(monkeypatch, {'title': 'My App', 'locale': 'it'}) == {
-        'locale': 'it', 'app_title': 'My App', 'export_max_rows': 50_000}
+        'locale': 'it', 'format_locale': None, 'app_title': 'My App', 'export_max_rows': 50_000}
+
+
+def test_dates_and_numbers_follow_the_browser_unless_declared(monkeypatch):
+    assert config_for(monkeypatch, {'locale': 'it'})['format_locale'] is None
+    assert config_for(monkeypatch, {'format_locale': 'en-GB'})['format_locale'] == 'en-GB'
+
+
+@pytest.mark.parametrize('tag', ['it_IT', 'italian', '', False, 12])
+def test_a_format_locale_no_browser_reads_is_an_error_and_does_not_leave(monkeypatch, tag):
+    assert config_for(monkeypatch, {'format_locale': tag})['format_locale'] is None
+    issues = []
+    _check_format_locale(FakeApp({'format_locale': tag}), issues)
+    assert [(i['severity'], i['code']) for i in issues] == [('error', 'format-locale')]
+
+
+@pytest.mark.parametrize('config', [{}, {'format_locale': 'it'}, {'format_locale': 'zh-Hant-TW'}])
+def test_a_format_locale_that_can_be_used_is_not_questioned(config):
+    issues = []
+    _check_format_locale(FakeApp(config), issues)
+    assert issues == []
 
 
 def test_the_export_ceiling_reaches_the_client(monkeypatch):

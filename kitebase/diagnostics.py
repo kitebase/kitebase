@@ -111,6 +111,7 @@ def run_checks(app: Any) -> List[Dict[str, Any]]:
     _check_keys(app, issues)
     _check_query_ranks(app, issues)
     _check_client(app, issues)
+    _check_format_locale(app, issues)
     _check_endpoints(app, issues)
     _check_validators(app, issues)
     _check_vocabulary(app, issues)
@@ -600,6 +601,19 @@ def _check_client(app: Any, issues: List[Dict[str, Any]]) -> None:
             "client.login sends people to the host's login, but there is no "
             "client.logout: leaving the client keeps the host's session, and "
             "the next visit gets a token again without asking"))
+
+
+def _check_format_locale(app: Any, issues: List[Dict[str, Any]]) -> None:
+    """A `format_locale` that is not a language tag leaves dates and numbers to
+    each browser, which is what the application declared it did not want."""
+    from kitebase.clientui import format_locale
+
+    declared = app.plugins.config.get('format_locale')
+    if declared is not None and format_locale(app.plugins.config) is None:
+        issues.append(make_issue(
+            'error', 'format-locale', 'config.format_locale',
+            f"format_locale {declared!r} is not a language tag: write it like "
+            f"'it' or 'en-GB', in quotes and with a hyphen"))
 
 
 def _check_auto_pages(app: Any, issues: List[Dict[str, Any]]) -> None:

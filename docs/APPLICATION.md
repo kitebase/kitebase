@@ -185,6 +185,19 @@ backup:
 The password reaches it through the environment, never the command line. A name provided by two plugin roots is
 refused: the scaffold's own `users` excludes the one in the shared plugins.
 
+Dates and numbers are written as each browser does, whatever `locale` says: the
+same list reads 05/12 on one desk and 12/05 on the next. `format_locale` makes
+them the same for everyone:
+
+```yaml
+locale: en                 # the language of the labels
+format_locale: en-GB       # dates and numbers; absent = the browser's
+```
+
+Changing it takes a restart and no rebuild. A native date input (the working
+date while it is edited, a date in a search rule) belongs to the browser and
+keeps following it.
+
 ### Variants
 
 A trial that should not touch `config.yaml` (another database, another locale,
