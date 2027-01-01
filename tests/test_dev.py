@@ -7,8 +7,10 @@ being visible. So what is tested here is the resolution — not the processes,
 which are the frameworks' own development servers and are not ours to check.
 """
 import os
+import signal
 import socket
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -248,6 +250,46 @@ def test_running_nothing_is_refused(tmp_path, monkeypatch):
     monkeypatch.chdir(write_app(tmp_path / "a"))
     with pytest.raises(dev.DevError, match="Nothing to run"):
         dev.run(no_server=True, no_client=True)
+
+
+def _accepts(port):
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _wait_until(condition, seconds=10):
+    limit = time.monotonic() + seconds
+    while not condition() and time.monotonic() < limit:
+        time.sleep(0.05)
+    return condition()
+
+
+def test_stopping_a_child_stops_what_it_started(tmp_path):
+    """`uv` and `pnpm` only launch: the port is held by a process below them."""
+    told = tmp_path / "port"
+    (tmp_path / "worker.py").write_text(
+        "import pathlib, socket\n"
+        "s = socket.create_server(('127.0.0.1', 0))\n"
+        "pathlib.Path('port.tmp').write_text(str(s.getsockname()[1]), encoding='utf-8')\n"
+        "pathlib.Path('port.tmp').rename('port')\n"
+        "s.settimeout(30)\n"
+        "while True:\n"
+        "    s.accept()[0].close()\n", encoding='utf-8')
+    (tmp_path / "launcher.py").write_text(
+        "import subprocess, sys\n"
+        "subprocess.call([sys.executable, 'worker.py'])\n", encoding='utf-8')
+
+    launcher = dev._spawn([sys.executable, "launcher.py"], tmp_path, {})
+    try:
+        assert _wait_until(told.exists)
+        port = int(told.read_text(encoding='utf-8'))
+        assert _accepts(port)
+        dev._signal_group(launcher, signal.SIGTERM)
+        assert _wait_until(lambda: not _accepts(port))
+    finally:
+        dev._signal_group(launcher, signal.SIGTERM)
+        launcher.wait(timeout=10)
 
 
 # ── Building the client ──────────────────────────────────────────────────────

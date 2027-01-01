@@ -292,10 +292,11 @@ def _signal_group(process: subprocess.Popen, sig: int) -> None:
     try:
         if os.name == "posix":
             os.killpg(os.getpgid(process.pid), sig)
-        elif sig == signal.SIGTERM:
-            process.terminate()
         else:
-            process.kill()
+            # Windows has no signal for a whole tree: ending the child alone
+            # would leave the server and vite running, still on their ports.
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (ProcessLookupError, PermissionError, OSError):
         pass
 
@@ -373,7 +374,8 @@ def run(app: Optional[str] = None, framework: Optional[str] = None,
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                _signal_group(process, signal.SIGKILL)
+                # SIGKILL does not exist on Windows, where the signal is not read.
+                _signal_group(process, getattr(signal, "SIGKILL", signal.SIGTERM))
                 process.wait()
         for sig, handler in previous.items():
             signal.signal(sig, handler)
