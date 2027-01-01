@@ -161,7 +161,9 @@ def catalog(app: Any, lang: str) -> HelpCatalog:
     for name in app.plugins.sorted:
         path = help_dir(app.plugins.plugins[name]) / f'{lang}.yaml'
         if path.is_file():
-            files.append((str(path), path.stat().st_mtime_ns))
+            # The size too: two writes close together may share the time.
+            stat = path.stat()
+            files.append((str(path), stat.st_mtime_ns, stat.st_size))
     signature = (id(app.plugins), tuple(files))
     cached = _catalogs.get(lang)
     if cached is None or cached[0] != signature:
