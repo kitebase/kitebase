@@ -8,6 +8,7 @@ extras installed and the commands printed — cannot drift apart, because they
 are chosen once.
 """
 import os
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -64,6 +65,15 @@ def test_the_library_comes_from_its_repository(app):
     """No index to publish to yet: the repository is where it comes from."""
     pyproject = (app() / "pyproject.toml").read_text(encoding='utf-8')
     assert "kitebase[flask,fastapi] @ git+https://github.com/" in pyproject
+
+
+def test_the_checkout_is_a_path_toml_can_read(app):
+    """A Windows path has backslashes, which a TOML string reads as escapes."""
+    import kitebase
+    checkout = Path(kitebase.__file__).resolve().parent.parent
+    pyproject = tomllib.loads((app() / "pyproject.toml").read_text(encoding='utf-8'))
+    source = pyproject["tool"]["uv"]["sources"]["kitebase"]
+    assert Path(source["path"]) == checkout
 
 
 @pytest.mark.parametrize("server", ["flask", "fastapi", "both"])

@@ -731,7 +731,7 @@ def _kitebase_source() -> str:
         "# Delete this block — or run `uv sync --no-sources` — to resolve the\n"
         "# dependency the way a machine without that checkout would.\n"
         "[tool.uv.sources]\n"
-        f'kitebase = {{ path = "{repo}", editable = true }}\n'
+        f'kitebase = {{ path = "{repo.as_posix()}", editable = true }}\n'
     )
 
 
