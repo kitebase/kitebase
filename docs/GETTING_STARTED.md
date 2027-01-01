@@ -23,8 +23,8 @@ library and using it are the same act. If you only want to see it run, one
 command does that without cloning anything —
 [Appendix B](#appendix-b--without-cloning-anything).
 
-*Last revised: 2026-10-21. Walked on Linux; see [Appendix A](#appendix-a--prerequisites-by-platform)
-for what is expected of macOS and Windows.*
+*Last revised: 2026-10-21. Walked on Linux; on Windows follow [WINDOWS.md](WINDOWS.md), and see
+[Appendix A](#appendix-a--prerequisites-by-platform) for what is expected of macOS.*
 
 ---
 
@@ -638,7 +638,7 @@ git, and the path that worked only thanks to something already on your disk.
 
 ## Appendix A — prerequisites, by platform
 
-Only Linux has been walked end to end. The other two say what is expected.
+Linux and Windows have been walked end to end. macOS says what is expected.
 
 **Debian / Ubuntu**
 
@@ -667,15 +667,8 @@ and Node through nvm, as on Linux.
 
 **Windows**
 
-Everything here is a command line; use PowerShell, and:
-
-- activate a venv with `.venv\Scripts\activate`, not `source`;
-- install uv with `winget install astral-sh.uv`, Node with `winget install OpenJS.NodeJS.LTS`,
-  then `npm install -g corepack` and `corepack enable`;
-- write paths in `config.yaml` with forward slashes — Python and Node both accept
-  them, and a backslash inside a YAML string is an escape.
-
-Nothing in this setup requires symbolic links, so Developer Mode is not needed.
+It has a page of its own, [WINDOWS.md](WINDOWS.md): the same road in PowerShell, from
+the tools to the two benches, without an administrator.
 
 ---
 

@@ -136,6 +136,7 @@ own.
 
 ## More
 
+- [WINDOWS](docs/WINDOWS.md): the same road on Windows, with every command it takes.
 - [PLUGIN_MODEL](docs/PLUGIN_MODEL.md): what a plugin can declare, and how the merge works.
 - [APPLICATION](docs/APPLICATION.md): the files of an application, its commands, its servers.
 - [PATTERNS](docs/PATTERNS.md): recurring requests, and the form kitebase answers them with.
