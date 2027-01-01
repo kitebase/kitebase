@@ -1,6 +1,7 @@
 # A page of sections the menu leads to: each has an `id`, and the menu marks the
 # one being read.
 title: The film club
+keyphrase: film club
 theme: dusk
 
 content:

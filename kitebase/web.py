@@ -126,7 +126,13 @@ def mounted(config: Dict[str, Any], api: str) -> List[Tuple[str, WebRoute]]:
                              f"the client is mounted")
         taken[base] = route
         found.append((base, route))
-    return sorted(found, key=lambda item: item[0].count('/'), reverse=True)
+    found = sorted(found, key=lambda item: item[0].count('/'), reverse=True)
+    # Where to look, in the log of the server: a client in development, on a port of its
+    # own, does not know these addresses.
+    port = (config.get('api') or {}).get('port')
+    for base, route in found:
+        log.info('%s: %s%s/', route.name, f'http://localhost:{port}' if port else '', base)
+    return found
 
 
 def answer(app: Any, route: WebRoute, request: WebRequest) -> WebReply:

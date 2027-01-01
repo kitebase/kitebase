@@ -152,6 +152,13 @@ def test_the_base_of_the_client_is_refused():
         web.mounted({'pages': {'base': '/admin'}, 'client': {'role': 'admin'}}, '/kitebase')
 
 
+def test_the_log_says_where_to_look(caplog):
+    caplog.set_level('INFO', logger='kitebase')
+    web.mounted({'api': {'port': 8300}, 'pages': {'base': '/site'}}, '/kitebase')
+    web.mounted({'pages': {'base': ''}}, '/kitebase')
+    assert caplog.messages == ['pages: http://localhost:8300/site/', 'pages: /']
+
+
 @pytest.mark.parametrize('framework', ['flask', 'fastapi'])
 def test_the_narrower_base_answers_first(framework):
     """The wider ones are registered before: the order of the plugins decides nothing."""
