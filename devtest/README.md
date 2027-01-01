@@ -43,9 +43,11 @@ The seed adds the ones a database lacks on the next start.
 
 ## Running it
 
-From this directory, in the environment of the `server` repository:
+From this directory, in the environment of the `server` repository. The web
+frameworks are extras of the library, installed once with the first line:
 
 ```bash
+uv sync --extra dev
 uv run devtest.py            # generate model.py, seed the database, print a smoke test
 uv run server_fastapi.py     # the API on http://localhost:8300
 uv run server_flask.py       # the same routes, on Flask
@@ -67,8 +69,12 @@ a fixed random seed, so a rebuilt database is always fresh and always alike.
 To rebuild it:
 
 ```bash
-rm devtest.sqlite && uv run devtest.py
+rm -r devtest.sqlite media/dms dms-index
+uv run devtest.py
 ```
+
+The documents of the DMS live on disk and go with the database, yours included:
+left there, the seed stops at `Container 'site' exists`.
 
 The catalogue is real, from Open Library and Wikidata; how it is made again is
 in [sample_data/README.md](sample_data/README.md).

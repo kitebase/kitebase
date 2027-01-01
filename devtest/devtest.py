@@ -119,11 +119,12 @@ def main():
             authors_names = [author.full_name for author in book.authors]
             print(f"- {book.title} by {', '.join(authors_names)}")
 
-    # register extra endpoints
-    kitebase.plugins.load_modules(["devtest.py"])
     cp = app.dispatcher
 
-    # test some endpoints
+    # access control is on: a call without a user reads nothing
+    admin = {"username": "admin", "is_admin": True}
+
+    # test some endpoints, `add` of this file among them
     command = {
         "operation": "add",
         "parameters": {"a": 5, "b": 3},
@@ -145,6 +146,7 @@ def main():
     # interact to db using endpoint
     command = {
         "operation": "books",
+        "context": admin,
     }
     result = cp.send(command)
     print(result)
@@ -152,8 +154,8 @@ def main():
     command = {
         "operation": "auth",
         "parameters": {
-            "username": "mrossi",
-            "password": "hashed_password_here"},
+            "username": "admin",
+            "password": "admin"},
     }
     result = cp.send(command)
     print(result)
@@ -179,6 +181,7 @@ def main():
     }
     command = {
         "operation": "query",
+        "context": admin,
         'parameters': {
             "format": "tuples",
             "query": q
@@ -187,28 +190,14 @@ def main():
     result = cp.send(command)
     print(result)
 
-    # using standard endpoints get
+    # using standard endpoints get: one record, by its key
     command = {
         "operation": "db",
+        "context": admin,
         "parameters": {
             "table": "Book",
             "method": "get",
-            "start": 0,
-            "limit": 10
-        }
-    }
-    result = cp.send(command)
-    print(result)
-
-    # using standard endpoints get 1
-    command = {
-        "operation": "db",
-        "parameters": {
-            "table": "Book",
-            "method": "get",
-            "id": 1,
-            "start": 0,
-            "limit": 10
+            "id": 1
         }
     }
     result = cp.send(command)
@@ -217,6 +206,7 @@ def main():
     # using standard endpoints create
     command = {
         "operation": "db",
+        "context": admin,
         "parameters": {
             "table": "Book",
             "method": "create",
@@ -239,6 +229,7 @@ def main():
     # using standard endpoints update
     command = {
         "operation": "db",
+        "context": admin,
         "parameters": {
             "table": "Book",
             "method": "update",
@@ -254,6 +245,7 @@ def main():
     # using standard endpoints delete
     command = {
         "operation": "db",
+        "context": admin,
         "parameters": {
             "table": "Book",
             "method": "delete",
