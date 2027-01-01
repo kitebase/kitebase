@@ -738,7 +738,12 @@ It takes `common` and `users` from the shared plugins by path, as any
 application does, and adds what is its own in its plugins.
 `demo` has a venv of its own and declares kitebase as a dependency: it is the
 reference consumer of the shared plugins and behaves like an application outside
-the repository, because that is what it has to prove.
+the repository, because that is what it has to prove. It wants a fourth
+checkout beside the others, the renderer of its printed reports:
+
+```bash
+git clone https://github.com/claudiodriussi/andrep.git andrep
+```
 
 ---
 

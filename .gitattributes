@@ -1,0 +1,4 @@
+# LF on every system, whatever the git of the machine is set to
+* text=auto eol=lf
+# the sample data keep the line endings they came with
+*.csv -text

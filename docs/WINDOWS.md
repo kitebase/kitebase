@@ -119,14 +119,13 @@ uv python list --only-installed
 ```powershell
 mkdir "$dev\kitebase" -Force
 cd "$dev\kitebase"
-git clone -c core.autocrlf=input https://github.com/kitebase/kitebase.git server
-git clone -c core.autocrlf=input https://github.com/kitebase/kitebase-ui.git client
-git clone -c core.autocrlf=input https://github.com/kitebase/kitebase-commons.git commons
-git clone -c core.autocrlf=input https://github.com/claudiodriussi/andrep.git andrep
+git clone https://github.com/kitebase/kitebase.git server
+git clone https://github.com/kitebase/kitebase-ui.git client
+git clone https://github.com/kitebase/kitebase-commons.git commons
+git clone https://github.com/claudiodriussi/andrep.git andrep
 ```
 
 The fourth is the renderer of the printed reports, and only the demo of chapter 8 needs it.
-`core.autocrlf=input` keeps the line endings of the repositories, in these checkouts only.
 
 Clone on a disk of this machine, not on a folder shared with a Linux one: `.venv` and
 `node_modules` hold files made for one system.
@@ -257,9 +256,8 @@ administrator or in Developer Mode.
 
 ## When something is in the way
 
-**One `kitebase dev` at a time.** The client is one checkout, and vite refuses to start
-twice on it: `Found another Vite dev process for this project`. Stop the first, or start
-the second with `uv run kitebase dev --no-client`.
+**`Found another Vite dev process for this project`.** The same application is already
+running in another terminal: stop that one. Two different applications run side by side.
 
 **The firewall asks about Python** the first time a server starts. Cancel is enough to work
 on this machine; allow it only if other machines must reach the server.
