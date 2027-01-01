@@ -470,6 +470,18 @@ def _snapshot(app: Any, target: Path) -> None:
 PG_DUMP_EXAMPLE = 'backup:\n  pg_dump: docker exec -i -e PGPASSWORD <container> pg_dump'
 
 
+def _command_words(text: str, windows: bool) -> List[str]:
+    """A command line as a list: quotes hold a name with spaces, and on Windows
+    a backslash separates folders, it does not escape."""
+    import shlex
+    words = shlex.shlex(text, posix=True)
+    words.whitespace_split = True
+    words.commenters = ''
+    if windows:
+        words.escape = ''
+    return list(words)
+
+
 def _pg_dump(app: Any, target: Path) -> None:
     """
     `pg_dump` of the application's database into `target`, custom format.
@@ -485,17 +497,18 @@ def _pg_dump(app: Any, target: Path) -> None:
     newer than itself, and says so: its words are the error.
     """
     import os
-    import shlex
+    import shutil
     import subprocess
 
     url = app.engine.url
     plugins = getattr(app, 'plugins', None)
     declared = ((getattr(plugins, 'config', None) or {}).get('backup') or {}).get('pg_dump')
     if declared:
-        command = shlex.split(str(declared))
+        command = _command_words(str(declared), windows=os.name == 'nt')
         where = [f'--dbname={url.database}'] + ([f'--username={url.username}'] if url.username else [])
     else:
-        command = ['pg_dump']
+        # Looked up here: on Windows it may be a .cmd, which is not found by name.
+        command = [shutil.which('pg_dump') or 'pg_dump']
         from sqlalchemy.engine import URL
         plain = URL.create('postgresql', username=url.username, host=url.host,
                            port=url.port, database=url.database, query=url.query)

@@ -10,6 +10,8 @@ is under test is the comparison between a database and a schema, whatever built
 the schema. SQLite is the harshest dialect here (no ALTER COLUMN, so every type
 change goes through a table rebuild), which makes it the right one to test on.
 """
+from pathlib import Path
+
 import pytest
 import sqlalchemy as sa
 
@@ -621,7 +623,7 @@ def test_db_sync_takes_a_backup_before_it_changes_anything(engine, monkeypatch, 
 
     report, _ = db_sync(_AppStub(engine))
 
-    copies = [p for p in tmp_path.iterdir() if p.name != engine.url.database.split('/')[-1]
+    copies = [p for p in tmp_path.iterdir() if p.name != Path(engine.url.database).name
               and p.suffix == '.sqlite']
     assert len(copies) == 1 and f'Backup before the changes: {copies[0]}' in report
     # The copy is the database before the sync: without the new column

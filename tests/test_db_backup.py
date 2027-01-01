@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 import sqlalchemy as sa
 
-from kitebase.cli import db_backup
+from kitebase.cli import _command_words, db_backup
 
 
 def app_on(url):
@@ -77,14 +77,18 @@ def test_another_engine_is_refused_by_name():
 
 # -- Postgres, through a pg_dump that says what it was given ---------------------
 
-FAKE = """#!/bin/sh
-echo "args: $*"
-echo "password: $PGPASSWORD"
-"""
+if os.name == 'nt':
+    SUFFIX = '.cmd'
+    FAKE = '@echo args: %*\n@echo password: %PGPASSWORD%\n'
+    REFUSING = '@echo server version mismatch>&2\n@exit /b 1\n'
+else:
+    SUFFIX = ''
+    FAKE = '#!/bin/sh\necho "args: $*"\necho "password: $PGPASSWORD"\n'
+    REFUSING = '#!/bin/sh\necho "server version mismatch" >&2\nexit 1\n'
 
 
 def program(tmp_path, body=FAKE):
-    path = tmp_path / 'fake_pg_dump'
+    path = tmp_path / f'fake_pg_dump{SUFFIX}'
     path.write_text(body, encoding='utf-8')
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
     return str(path)
@@ -106,10 +110,18 @@ def test_a_declared_command_gets_user_and_database_and_the_password_apart(tmp_pa
     assert 's3cret' not in said.split('password:')[0]
 
 
+def test_the_command_keeps_the_backslashes_of_a_windows_path():
+    def words(text):
+        return _command_words(text, windows=True)
+    assert words(r'C:\pg\bin\pg_dump.exe --no-owner') == [r'C:\pg\bin\pg_dump.exe', '--no-owner']
+    assert words(r'"C:\Program Files\pg\pg_dump.exe"') == [r'C:\Program Files\pg\pg_dump.exe']
+    assert _command_words(r'/opt/my\ pg/pg_dump -v', windows=False) == ['/opt/my pg/pg_dump', '-v']
+
+
 def test_pg_dump_on_the_path_gets_the_whole_address_without_the_password(tmp_path, monkeypatch):
     bin_dir = tmp_path / 'bin'
     bin_dir.mkdir()
-    os.rename(program(tmp_path), bin_dir / 'pg_dump')
+    os.rename(program(tmp_path), bin_dir / f'pg_dump{SUFFIX}')
     monkeypatch.setenv('PATH', str(bin_dir))
     _, target = db_backup(pg_app(tmp_path))
     said = open(target, encoding='utf-8').read()
@@ -125,7 +137,7 @@ def test_a_pg_dump_that_is_not_there_says_what_to_install(tmp_path, monkeypatch)
 
 
 def test_a_pg_dump_that_refuses_leaves_no_file_and_its_words(tmp_path):
-    refusing = program(tmp_path, '#!/bin/sh\necho "server version mismatch" >&2\nexit 1\n')
+    refusing = program(tmp_path, REFUSING)
     with pytest.raises(SystemExit, match='server version mismatch'):
         db_backup(pg_app(tmp_path, refusing))
     assert not list(tmp_path.glob('shop-*'))
@@ -137,7 +149,7 @@ def test_a_failed_dump_never_takes_away_a_file_of_the_same_name(tmp_path, monkey
     monkeypatch.setenv('PATH', str(tmp_path / 'nowhere'))
     with pytest.raises(SystemExit):
         db_backup(pg_app(tmp_path), str(earlier))
-    refusing = program(tmp_path, '#!/bin/sh\nexit 1\n')
+    refusing = program(tmp_path, REFUSING)
     with pytest.raises(SystemExit):
         db_backup(pg_app(tmp_path, refusing), str(earlier))
     assert earlier.read_text(encoding='utf-8') == 'the backup of before'

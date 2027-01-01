@@ -156,7 +156,10 @@ def test_a_symlink_out_of_the_root_is_refused(media, tmp_path):
     outside.write_text('secret', encoding='utf-8')
     base = tmp_path / 'uploads'
     base.mkdir()
-    (base / 'link.txt').symlink_to(outside)
+    try:
+        (base / 'link.txt').symlink_to(outside)
+    except OSError:
+        pytest.skip('Windows lets only a privileged user make a symbolic link')
     with pytest.raises(MediaError, match='leaves its root'):
         media.open('uploads:link.txt')
 
