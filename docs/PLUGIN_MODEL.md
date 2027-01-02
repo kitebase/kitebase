@@ -1347,6 +1347,30 @@ refused (below):
     backref: children          # Partner.children → the child rows
 ```
 
+#### One way only (`backref: false`)
+
+`backref: false` generates the forward attribute alone, and leaves nothing on the
+referenced table:
+
+```yaml
+- name: created_by_id
+  foreign_key:
+    target: User.id
+    backref: false             # Entry.created_by, and no collection on User
+```
+
+Use it when nobody would walk the collection, and when a mixin carries the key
+(§ 4.8). What changes:
+
+- no attribute, and no filter path, starts from the referenced row; the question
+  is asked from the other side (`{created_by_id: 5}`, `{created_by.name: Ann}`);
+- deleting the referenced row is **refused** while rows point at it, even where
+  the column may be empty, and the message of the `db` and tree endpoints says
+  which. With a collection, the ORM empties a nullable key instead. An
+  `ondelete` of `CASCADE`, `SET NULL` or `SET DEFAULT`, or a soft key, lets the
+  delete through;
+- `owned: true` is refused beside it, since the cascade goes through the collection.
+
 **Convention:** name foreign key columns `<something>_id`. Any suffix works, and
 legacy names without one fall back to the target table, but `_id` is what the
 rest of the codebase reads like.
@@ -1399,11 +1423,10 @@ modelled):
   points nowhere. Because SQLAlchemy can no longer infer the join, the generator
   emits it explicitly (`primaryjoin` + `foreign_keys`).
 
-> **Note on SQLite.** SQLite does not enforce foreign-key constraints unless
-> `PRAGMA foreign_keys=ON` is set per connection — which Kitebase does not set
-> today. So on the SQLite dev database even *hard* FKs are not currently
-> enforced; the distinction bites on PostgreSQL/MySQL. Soft FKs behave the same
-> everywhere: never enforced, by design.
+> **Note on SQLite.** SQLite enforces foreign keys only on a connection that asks
+> with `PRAGMA foreign_keys=ON`; Kitebase asks on each of its own, so a hard key
+> is enforced there as on PostgreSQL. Another program that opens the same file
+> is not held to it.
 
 #### Ownership (`owned`)
 
@@ -1690,6 +1713,24 @@ The generated SQLAlchemy class inherits from each mixin class, which in turn
 inherits from the plugin's Python class if one exists (see § 3.4). This means
 mixin columns, methods, and protocol attributes are all available on the table
 model at runtime.
+
+#### Foreign keys on a mixin
+
+A mixin may carry a foreign key, with `backref: false` (§ 4.5): a collection named
+once in the mixin would be claimed on the target by every table that takes it on,
+and generation stops if it is missing. Each table gets the relationship of its
+own, the referenced table included.
+
+```yaml
+types:
+  Authored:
+    columns:
+      - name: created_by_id
+        foreign_key: { target: User.id, backref: false }
+```
+
+A table that does want the collection declares the column itself, with its
+`backref:`: its own column takes the place of the mixin's.
 
 `effective_columns` — the full column list used by the API and the frontend —
 includes mixin columns (real) and mixin virtual columns, in addition to the
