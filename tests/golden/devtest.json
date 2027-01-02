@@ -365,6 +365,42 @@
    ],
    "$plugin": "tags"
   },
+  "Authored": {
+   "label": "Authored",
+   "doc": "Who wrote a row and who changed it last, the two columns that go with the dates of `TimeStamp`. Filled by the server from who is signed in, never by a form; empty for the work of the system (a seed, a scheduled job). A user who wrote something cannot be deleted: deactivate them, and the name stays on what they wrote. The row answers for itself alone: a change to its collections does not touch it.\n",
+   "columns": [
+    {
+     "name": "created_by_id",
+     "label": "Created by",
+     "default": "$user_id",
+     "editable": false,
+     "deferred": true,
+     "query_rank": "more",
+     "duplicate": false,
+     "foreign_key": {
+      "target": "User.id",
+      "backref": false
+     },
+     "$plugin": "users"
+    },
+    {
+     "name": "updated_by_id",
+     "label": "Updated by",
+     "default": "$user_id",
+     "onupdate": "$user_id",
+     "editable": false,
+     "deferred": true,
+     "query_rank": "more",
+     "duplicate": false,
+     "foreign_key": {
+      "target": "User.id",
+      "backref": false
+     },
+     "$plugin": "users"
+    }
+   ],
+   "$plugin": "users"
+  },
   "SKU": {
    "base": "ShortStr",
    "nullable": false,
