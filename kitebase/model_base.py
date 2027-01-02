@@ -104,7 +104,7 @@ class BaseApp:
             'many_to_many': table_def.attributes.get('many_to_many')
         }
 
-        for col in table_def.columns:
+        for col in table_def.effective_columns:
             if 'foreign_key' in col.attributes:
                 fk = col.attributes['foreign_key']
                 relationships['foreign_keys'].append({

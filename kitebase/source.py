@@ -2,7 +2,7 @@ import inspect
 import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Any, Tuple
+from typing import Dict, List, Optional, Set, Any, Tuple, Union
 from kitebase.app import App
 from kitebase.schema import DbColumn, DbTable
 
@@ -190,8 +190,13 @@ class ForeignKeyRelation:
     fk_id: str                # referenced column
     soft: bool                # no DB-level constraint (see § 4.5)
     relation: Optional[str]   # explicit forward name from YAML, if given
-    backref: Optional[str]    # explicit back name from YAML, if given
+    backref: Union[str, bool, None]   # explicit back name from YAML; False for none
     owned: bool = False       # the row does not exist without its parent (see § 4.5)
+
+    @property
+    def one_way(self) -> bool:
+        """Navigable from the row that holds the column only (YAML `backref: false`)."""
+        return self.backref is False
 
     @property
     def self_referential(self) -> bool:
@@ -219,8 +224,9 @@ class RelationshipManager:
 
     Every foreign key produces two Python attributes: the *forward* one on the table
     that holds the column (`Loan.book`, many-to-one) and the *back* one on the table
-    referenced (`Book.loans`, one-to-many). Neither exists in SQL — only the column
-    and its constraint do — so their names are free, and are chosen here.
+    referenced (`Book.loans`, one-to-many), which `backref: false` leaves out.
+    Neither exists in SQL — only the column and its constraint do — so their names
+    are free, and are chosen here.
     """
 
     def __init__(self) -> None:
@@ -237,7 +243,7 @@ class RelationshipManager:
     def add_foreign_key_relation(self, table: DbTable, column_name: str, fk_table: DbTable,
                                  fk_id: str = 'id', soft: bool = False,
                                  relation: Optional[str] = None,
-                                 backref: Optional[str] = None,
+                                 backref: Union[str, bool, None] = None,
                                  owned: bool = False) -> None:
         """
         Record a foreign key. The code is emitted later, by resolve().
@@ -251,17 +257,23 @@ class RelationshipManager:
                   be stated explicitly (primaryjoin) since SQLAlchemy can no longer
                   infer it from a constraint.
             relation: Explicit name for the forward attribute (YAML `relation:`)
-            backref: Explicit name for the back attribute (YAML `backref:`)
+            backref: Explicit name for the back attribute (YAML `backref:`), or
+                     False for a relation navigable from this table only
             owned: If True the row is a part of its parent and does not outlive it —
                    the parent's collection cascades the delete (YAML `owned:`)
         """
         if self._resolved:
-            # Only reachable if a FK column is generated outside the table pass —
-            # a mixin type, today. Silently dropping it would leave a model with a
-            # column and no way to navigate it.
+            # Silently dropping it would leave a model with a column and no way
+            # to navigate it.
             raise ValueError(
                 f"Foreign key '{table.name}.{column_name}' was declared after relationships "
-                f"were resolved: foreign keys are not supported on mixins."
+                f"were resolved."
+            )
+        if owned and backref is False:
+            raise ValueError(
+                f"Foreign key '{table.name}.{column_name}' declares both `owned: true` and "
+                f"`backref: false`: the delete cascades through the collection of the parent, "
+                f"so an owned row needs one. Drop one of the two."
             )
         self.foreign_keys.append(ForeignKeyRelation(
             table=table, column=column_name, fk_table=fk_table, fk_id=fk_id,
@@ -295,9 +307,10 @@ class RelationshipManager:
 
         for fk in self.foreign_keys:
             forward = fk.relation or self._cut(fk.column, fk.fk_table)
-            back = fk.backref or fk.table.table_name.lower()
+            back = None if fk.one_way else fk.backref or fk.table.table_name.lower()
             self._claim(fk.table, forward, f"the foreign key '{fk.table.name}.{fk.column}'")
-            self._claim(fk.fk_table, back, f"the reverse of '{fk.table.name}.{fk.column}'")
+            if back:
+                self._claim(fk.fk_table, back, f"the reverse of '{fk.table.name}.{fk.column}'")
             self._emit_foreign_key(fk, forward, back)
 
         for m2m in self.many_to_many:
@@ -415,8 +428,10 @@ class RelationshipManager:
 
         return relation, rows, collection
 
-    def _emit_foreign_key(self, fk: ForeignKeyRelation, forward: str, back: str) -> None:
-        """Write the two relationship() statements for one foreign key."""
+    def _emit_foreign_key(self, fk: ForeignKeyRelation, forward: str,
+                          back: Optional[str]) -> None:
+        """Write the relationship() statements of one foreign key: two, or the forward
+        one alone when it has no `back`."""
         indent = " " * 4
         local = f"{fk.table.name}.{fk.column}"
 
@@ -435,11 +450,15 @@ class RelationshipManager:
         # which one is the "one" side. remote_side does.
         remote = f", remote_side='{fk.fk_table.name}.{fk.fk_id}'" if fk.self_referential else ""
 
+        populates = f", back_populates='{back}'" if back else ""
+
         relation = self.add_relation_key(fk.table.name, self.direct_relations)
         relation.append(
             f"{indent}{forward}: Mapped['{fk.fk_table.name}'] = "
-            f"relationship('{fk.fk_table.name}'{common}{remote}, back_populates='{back}')\n"
+            f"relationship('{fk.fk_table.name}'{common}{remote}{populates})\n"
         )
+        if not back:
+            return
 
         # The cascade goes on the parent's collection and never on the child's
         # scalar: it is the parent that owns the rows, not the other way round.
@@ -630,22 +649,10 @@ class ColumnGenerator:
         fk_table = fk['table']
         fk_id = fk['id']
 
-        # Explicit relationship names, when the generated ones would be poor or
-        # ambiguous. Kitebase hints, like `constraint` — never ForeignKey kwargs.
-        relation = fk.get('relation')
-        backref = fk.get('backref')
-
         # `constraint: false` → soft FK: keep the navigable relationship but emit
         # NO DB-level FK constraint, so the column may hold values with no matching
         # parent (unknown / late-bound codes, dirty imports). See PLUGIN_MODEL § 4.5.
         soft = fk.get('constraint') is False
-
-        # `owned: true` → the row is a part of its parent: deleting the parent
-        # deletes it, and so on down. Enforced by the ORM and not by the DDL, so it
-        # covers soft foreign keys too, survives dialects that refuse the constraint
-        # (a self-referential ON DELETE CASCADE, say), and needs no migration on a
-        # database already in place. See PLUGIN_MODEL § 4.5.
-        owned = fk.get('owned') is True
 
         # Additional ForeignKey() arguments (ondelete, onupdate, …), written as
         # Python literals: `ondelete: SET NULL` is the string 'SET NULL'.
@@ -665,18 +672,40 @@ class ColumnGenerator:
             foreign = f", ForeignKey('{fk_table.table_name}.{fk_id}'{fk_args_str})"
             self.imports.column_imports.add('ForeignKey')
 
-        # Record the relationship; names and join spec are decided in resolve(),
-        # once the whole model is known. A column that reaches a target of a
-        # junction is left out: the m2m branch emits its scalar and the rows
-        # collection, and a second pair would claim the same names — the naming
-        # invariant would refuse both.
-        if not self._is_junction_target(column, table):
-            self.relationships.add_foreign_key_relation(
-                table, column.name, fk_table, fk_id, soft, relation, backref, owned
-            )
-        self.imports.add_relationship_imports()
+        # A mixin holds the column alone: the relationship belongs to each table
+        # that takes the mixin on, and is recorded there (_process_table).
+        if isinstance(table, DbTable):
+            self.record_relation(column, table)
 
         return foreign
+
+    def record_relation(self, column: DbColumn, table: DbTable) -> None:
+        """
+        Record the relationship of a foreign key column of `table`, its own or a
+        mixin's; names and join spec are decided in resolve(), once the whole
+        model is known.
+
+        A column that reaches a target of a junction is left out: the m2m branch
+        emits its scalar and the rows collection, and a second pair would claim
+        the same names — the naming invariant would refuse both.
+        """
+        fk = column.attributes['foreign_key']
+
+        # `owned: true` → the row is a part of its parent: deleting the parent
+        # deletes it, and so on down. Enforced by the ORM and not by the DDL, so it
+        # covers soft foreign keys too, survives dialects that refuse the constraint
+        # (a self-referential ON DELETE CASCADE, say), and needs no migration on a
+        # database already in place. See PLUGIN_MODEL § 4.5.
+        owned = fk.get('owned') is True
+
+        if not self._is_junction_target(column, table):
+            self.relationships.add_foreign_key_relation(
+                table, column.name, fk['table'], fk['id'],
+                soft=fk.get('constraint') is False,
+                relation=fk.get('relation'), backref=fk.get('backref'),
+                owned=owned,
+            )
+        self.imports.add_relationship_imports()
 
     @staticmethod
     def _is_junction_target(column: DbColumn, table: DbTable) -> bool:
@@ -817,6 +846,8 @@ class Generator:
             if column_code:
                 code.append(column_code)
 
+        self._record_mixin_relations(table)
+
         # Generate compound indexes (__table_args__)
         indexes_code = self._generate_table_indexes(table)
         if indexes_code:
@@ -824,6 +855,30 @@ class Generator:
             code.append(indexes_code)
 
         self.tables[name] = ''.join(code)
+
+    def _record_mixin_relations(self, table: DbTable) -> None:
+        """
+        The relationships of the foreign keys `table` takes from its mixins.
+
+        They go one way only. A name for the collection on the target, written once
+        in the mixin, would be claimed by every table that takes it on.
+        """
+        own = {column.name for column in table.columns}
+        for mixin in table.attributes.get('mixins', []):
+            mixin_type = self.db.types.get(mixin)
+            for column in (mixin_type.columns if mixin_type else []):
+                fk = column.attributes.get('foreign_key')
+                if not fk or column.name in own:
+                    continue
+                if fk.get('backref') is not False:
+                    raise ValueError(
+                        f"Foreign key '{mixin}.{column.name}' is on a mixin and needs "
+                        f"`backref: false`: every table with the mixin would claim the same "
+                        f"collection on '{fk['table'].name}'. A table that wants the "
+                        f"collection declares the column itself."
+                    )
+                own.add(column.name)
+                self.column_generator.record_relation(column, table)
 
     def _generate_table_indexes(self, table: DbTable) -> str:
         """

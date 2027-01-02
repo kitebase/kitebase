@@ -823,3 +823,91 @@ def test_a_junction_target_may_derogate(tmp_path, monkeypatch):
     assert "cascade='all, delete-orphan'" in line(source, 'author_m2m', 'Book')
     assert 'cascade' not in line(source, 'book_m2m', 'Author')
     load(tmp_path, source)
+
+
+# ── one way ───────────────────────────────────────────────────────────────────
+#
+# `backref: false` leaves the target without a collection. It is what lets a
+# mixin carry a foreign key: the collection would take one name on the target
+# for every table with the mixin.
+
+AUTHORED = {'Authored': {'columns': [
+    {'name': 'created_by_id', 'foreign_key': {'target': 'User.id', 'backref': False}},
+    {'name': 'updated_by_id', 'foreign_key': {'target': 'User.id', 'backref': False}},
+]}}
+
+
+def test_a_one_way_key_leaves_nothing_on_the_target(tmp_path, monkeypatch):
+    source = generate(tmp_path, monkeypatch, {
+        'Book': table(name='books'),
+        'Loan': table({'name': 'book_id', 'foreign_key': {
+            'target': 'Book.id', 'backref': False}}, name='loans'),
+    })
+
+    assert "ForeignKey('books.id')" in line(source, 'book_id', 'Loan')
+    assert 'back_populates' not in line(source, 'book', 'Loan')
+    module = load(tmp_path, source)
+    assert list(module.Book.__mapper__.relationships.keys()) == []
+
+
+def test_an_owned_key_needs_its_collection(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match='owned: true.*backref: false'):
+        generate(tmp_path, monkeypatch, {
+            'Book': table(name='books'),
+            'Chapter': table(owned_fk(backref=False), name='chapters'),
+        })
+
+
+def test_a_mixin_carries_foreign_keys_to_every_table_that_takes_it(tmp_path, monkeypatch):
+    """The target itself included: a user is written by a user."""
+    source = generate(tmp_path, monkeypatch, {
+        'User': {**table({'name': 'name', 'type': 'String'}, name='users'), 'mixins': ['Authored']},
+        'Book': {**table(name='books'), 'mixins': ['Authored']},
+        'Loan': {**table(name='loans'), 'mixins': ['Authored']},
+    }, types=AUTHORED)
+    module = load(tmp_path, source)
+
+    engine = create_engine('sqlite://')
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        ann = module.User(name='Ann')
+        bob = module.User(name='Bob', created_by=ann)
+        book, loan = module.Book(created_by=ann, updated_by=bob), module.Loan(created_by=bob)
+        session.add_all([ann, bob, book, loan])
+        session.commit()
+        assert (book.created_by.name, book.updated_by.name) == ('Ann', 'Bob')
+        assert loan.created_by.name == 'Bob'
+        assert bob.created_by.name == 'Ann'
+        assert session.query(module.Book).filter(module.Book.created_by.has(name='Ann')).count() == 1
+
+
+def test_a_mixin_key_must_say_it_goes_one_way(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="'Authored.created_by_id' is on a mixin.*backref: false"):
+        generate(tmp_path, monkeypatch, {
+            'User': table(name='users'),
+            'Book': {**table(name='books'), 'mixins': ['Authored']},
+        }, types={'Authored': {'columns': [
+            {'name': 'created_by_id', 'foreign_key': {'target': 'User.id'}}]}})
+
+
+def test_a_mixin_relation_name_is_checked_like_the_others(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="'created_by' is both a column"):
+        generate(tmp_path, monkeypatch, {
+            'User': table(name='users'),
+            'Book': {**table({'name': 'created_by', 'type': 'String'}, name='books'),
+                     'mixins': ['Authored']},
+        }, types=AUTHORED)
+
+
+def test_the_tables_own_column_takes_the_place_of_the_mixins(tmp_path, monkeypatch):
+    """How one table asks for the collection the mixin does not give."""
+    source = generate(tmp_path, monkeypatch, {
+        'User': table(name='users'),
+        'Book': {**table({'name': 'created_by_id', 'foreign_key': {
+            'target': 'User.id', 'backref': 'books_written'}}, name='books'),
+            'mixins': ['Authored']},
+    }, types=AUTHORED)
+
+    module = load(tmp_path, source)
+    assert list(module.User.__mapper__.relationships.keys()) == ['books_written']
+    assert set(module.Book.__mapper__.relationships.keys()) == {'created_by', 'updated_by'}

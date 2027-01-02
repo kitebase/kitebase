@@ -25,6 +25,7 @@ roots:
   tables.*.many_to_many.target2: JunctionTarget
   types.*: Type
   types.*.columns[]: Column
+  types.*.columns[].foreign_key: ForeignKey
 
 forms:
 
@@ -115,7 +116,7 @@ forms:
     keys:
       target: { type: str, ref: column, doc: "The referenced column, as Table.column." }
       relation: { type: str, doc: "The name of the attribute leading to the row; the column cut at the last underscore by default." }
-      backref: { type: str, doc: "The name of the collection on the target; the source table by default." }
+      backref: { type: any, doc: "The name of the collection on the target, the source table by default; false for none, and the relation is navigable from this table only." }
       constraint: { type: bool, doc: "False makes the key soft: the relation stays, the database checks nothing." }
       owned: { type: bool, doc: "The row is a part of the one it points at, and is deleted with it." }
       ondelete: { type: str, doc: "The SQL ON DELETE action, passed to SQLAlchemy." }

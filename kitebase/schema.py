@@ -250,6 +250,9 @@ class Schema:
             delattr(self.tables[table_name], '_columns')
 
         # Resolve foreign keys and many to many relationships
+        for type_name in self.types:
+            for col in self.types[type_name].columns:
+                col.resolve_foreign(f"type: {type_name}")
         for table_name in self.tables:
             for col in self.tables[table_name].columns:
                 col.resolve_foreign(f"table: {table_name}")

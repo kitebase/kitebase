@@ -327,6 +327,10 @@ def refuse_referenced(session, rows) -> None:
     refuse, quoting the statement; here the message names the row and who
     uses it: "Stage «In review»: it cannot be deleted, it is used by Task (3)".
 
+    A foreign key with no collection on this side (`backref: false`) is refused
+    even when it may be empty: nothing here empties it, so the database would
+    refuse too, unless its `ondelete` says what to do.
+
     The rows that go with these (their owned children, and the children of
     those) are counted out: a project deleted with its stages and its tasks
     holds no reference that survives it.
@@ -354,6 +358,16 @@ def refuse_referenced(session, rows) -> None:
         for obj in order:
             mapper = sa_inspect(obj).mapper
             users = []
+
+            def still_used(child, pairs) -> None:
+                query = session.query(*child.primary_key)
+                for remote, value in pairs:
+                    query = query.filter(remote == value)
+                left = sum(1 for key in query
+                           if child.identity_key_from_primary_key(tuple(key)) not in doomed)
+                if left:
+                    users.append((child.class_.__name__, left))
+
             for rel in mapper.relationships:
                 if rel.direction.name != 'ONETOMANY' or rel.secondary is not None \
                         or 'delete' in rel.cascade:
@@ -361,20 +375,33 @@ def refuse_referenced(session, rows) -> None:
                 pairs = rel.local_remote_pairs
                 if not pairs or any(remote.nullable for _local, remote in pairs):
                     continue
-                child = rel.mapper
-                query = session.query(*child.primary_key)
-                for local, remote in pairs:
-                    query = query.filter(remote == getattr(obj, mapper.get_property_by_column(local).key))
-                left = sum(1 for key in query
-                           if child.identity_key_from_primary_key(tuple(key)) not in doomed)
-                if left:
-                    users.append((child.class_.__name__, left))
+                still_used(rel.mapper, [
+                    (remote, getattr(obj, mapper.get_property_by_column(local).key))
+                    for local, remote in pairs])
+            for child, column, key in _one_way_references(mapper.class_.__name__):
+                still_used(child, [(column, getattr(obj, key))])
             if users:
                 raise Invalid(_f('{table} «{name}»: it cannot be deleted, it is used by {users}',
                                  table=_table_label(mapper.class_.__name__),
                                  name=_row_name(obj),
                                  users=', '.join(f'{_table_label(n)} ({count})'
                                                  for n, count in users)))
+
+
+def _one_way_references(model_name: str):
+    """The foreign keys to the model that it has no collection for, and that the
+    database enforces: (mapper of the table, column, referenced key)."""
+    app = kitebase.utils.get_app()
+    for name, table in app.tables.items():
+        for col in table.effective_columns:
+            fk = col.attributes.get('foreign_key')
+            if not fk or fk.get('backref') is not False or fk['table'].name != model_name \
+                    or fk.get('constraint') is False \
+                    or str(fk.get('ondelete') or '').upper() in ('CASCADE', 'SET NULL', 'SET DEFAULT'):
+                continue
+            model = app.find_model_class(name)
+            if model is not None:
+                yield sa_inspect(model), getattr(model, col.name), fk['id']
 
 
 def _table_label(model_name: str) -> str:
